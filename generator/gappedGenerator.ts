@@ -161,26 +161,34 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
   fs.writeFileSync(path.join(distGappedDir, "nginx-coneg.conf"), gappedConegConf);
 
   // 2. Gapped Nginx HTTP Headers (nginx-headers.conf)
+  console.log(`Generating gapped nginx-headers.conf with RFC 8288 Link headers...`);
+  const corsHeaders =
+    `    add_header Access-Control-Allow-Origin * always;\n` +
+    `    add_header Access-Control-Allow-Methods "GET, POST, OPTIONS, HEAD" always;\n` +
+    `    add_header Access-Control-Allow-Headers "Range, DNT, User-Agent, X-Requested-With, If-Modified-Since, Cache-Control, Content-Type, Accept, Link, Authorization" always;\n` +
+    `    add_header Access-Control-Expose-Headers "Link, Content-Type, Location" always;\n`;
   let gappedHeadersConf = `# Dynamically generated RFC 8288 Link headers (Gapped Simulation)\n`;
 
   // Root and Catalog
   gappedHeadersConf += `location = / {\n`;
+  gappedHeadersConf += corsHeaders;
   gappedHeadersConf += `    add_header Link '<${baseUrl}/.well-known/api-catalog>; rel="api-catalog", <${baseUrl}/catalog/dcat.ttl>; rel="describedby"; type="text/turtle"' always;\n`;
   gappedHeadersConf += `}\n\n`;
 
   gappedHeadersConf += `location = /.well-known/api-catalog {\n`;
   gappedHeadersConf += `    default_type application/linkset+json;\n`;
-  gappedHeadersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
+  gappedHeadersConf += corsHeaders;
   gappedHeadersConf += `}\n\n`;
 
   gappedHeadersConf += `location = /catalog/ {\n`;
+  gappedHeadersConf += corsHeaders;
   gappedHeadersConf += `    add_header Link '<https://www.w3.org/TR/vocab-dcat/>; rel="type", <${baseUrl}/catalog/dcat.ttl>; rel="alternate"; type="text/turtle"' always;\n`;
   gappedHeadersConf += `}\n\n`;
 
   // GAP 7: marineinfo-api -> Omit rel="cite-as" and rel="service-desc"
   gappedHeadersConf += `location = /api/observations/v1 {\n`;
   gappedHeadersConf += `    default_type application/json;\n`;
-  gappedHeadersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
+  gappedHeadersConf += corsHeaders;
   gappedHeadersConf += `    try_files /api/observations/v1/data.json =404;\n`;
   gappedHeadersConf += `}\n\n`;
 
@@ -188,36 +196,44 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
   for (const prof of PROFILES) {
     const profileUri = getProfileUri(prof, baseUrl);
     gappedHeadersConf += `location = /id/profile/${prof.id}.html {\n`;
+    gappedHeadersConf += corsHeaders;
     gappedHeadersConf += `    add_header Link '<https://www.rfc-editor.org/info/rfc6906>; rel="type", <http://www.w3.org/ns/dx/prof/Profile>; rel="profile", <http://www.w3.org/ns/dx/prof/Profile>; rel="type", <${profileUri}.linkset.json>; rel="linkset"; type="application/linkset+json"' always;\n`;
     gappedHeadersConf += `}\n\n`;
 
     gappedHeadersConf += `location = /id/profile/${prof.id}.ttl {\n`;
+    gappedHeadersConf += corsHeaders;
     gappedHeadersConf += `    add_header Link '<${profileUri}>; rel="describes", <https://www.rfc-editor.org/info/rfc6906>; rel="type", <http://www.w3.org/ns/dx/prof/Profile>; rel="profile", <http://www.w3.org/ns/dx/prof/Profile>; rel="type"' always;\n`;
     gappedHeadersConf += `}\n\n`;
 
     gappedHeadersConf += `location = /id/profile/${prof.id}.jsonld {\n`;
+    gappedHeadersConf += corsHeaders;
     gappedHeadersConf += `    add_header Link '<${profileUri}>; rel="describes", <https://www.rfc-editor.org/info/rfc6906>; rel="type", <http://www.w3.org/ns/dx/prof/Profile>; rel="profile", <http://www.w3.org/ns/dx/prof/Profile>; rel="type"' always;\n`;
     gappedHeadersConf += `}\n\n`;
 
     gappedHeadersConf += `location = /id/profile/${prof.id}.linkset.json {\n`;
+    gappedHeadersConf += corsHeaders;
     gappedHeadersConf += `    add_header Link '<${profileUri}>; rel="describes"' always;\n`;
     gappedHeadersConf += `}\n\n`;
 
     if (prof.abstractProfileId && prof.version) {
       const nestedPrefix = `/id/profile/${prof.abstractProfileId}/${prof.version}`;
       gappedHeadersConf += `location = ${nestedPrefix}.html {\n`;
+      gappedHeadersConf += corsHeaders;
       gappedHeadersConf += `    add_header Link '<https://www.rfc-editor.org/info/rfc6906>; rel="type", <http://www.w3.org/ns/dx/prof/Profile>; rel="profile", <http://www.w3.org/ns/dx/prof/Profile>; rel="type", <${profileUri}.linkset.json>; rel="linkset"; type="application/linkset+json"' always;\n`;
       gappedHeadersConf += `}\n\n`;
 
       gappedHeadersConf += `location = ${nestedPrefix}.ttl {\n`;
+      gappedHeadersConf += corsHeaders;
       gappedHeadersConf += `    add_header Link '<${profileUri}>; rel="describes", <https://www.rfc-editor.org/info/rfc6906>; rel="type", <http://www.w3.org/ns/dx/prof/Profile>; rel="profile", <http://www.w3.org/ns/dx/prof/Profile>; rel="type"' always;\n`;
       gappedHeadersConf += `}\n\n`;
 
       gappedHeadersConf += `location = ${nestedPrefix}.jsonld {\n`;
+      gappedHeadersConf += corsHeaders;
       gappedHeadersConf += `    add_header Link '<${profileUri}>; rel="describes", <https://www.rfc-editor.org/info/rfc6906>; rel="type", <http://www.w3.org/ns/dx/prof/Profile>; rel="profile", <http://www.w3.org/ns/dx/prof/Profile>; rel="type"' always;\n`;
       gappedHeadersConf += `}\n\n`;
 
       gappedHeadersConf += `location = ${nestedPrefix}.linkset.json {\n`;
+      gappedHeadersConf += corsHeaders;
       gappedHeadersConf += `    add_header Link '<${profileUri}>; rel="describes"' always;\n`;
       gappedHeadersConf += `}\n\n`;
     }
@@ -255,6 +271,7 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
     ];
 
     gappedHeadersConf += `location = ${htmlPath} {\n`;
+    gappedHeadersConf += corsHeaders;
     gappedHeadersConf += `    add_header Link '${htmlLinks.join(", ")}' always;\n`;
     gappedHeadersConf += `}\n\n`;
 
@@ -266,19 +283,23 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
     ];
 
     gappedHeadersConf += `location = /id/${typeSlug}/${nameSlug}.ttl {\n`;
+    gappedHeadersConf += corsHeaders;
     gappedHeadersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
     gappedHeadersConf += `}\n\n`;
 
     gappedHeadersConf += `location = /id/${typeSlug}/${nameSlug}.jsonld {\n`;
+    gappedHeadersConf += corsHeaders;
     gappedHeadersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
     gappedHeadersConf += `}\n\n`;
 
     gappedHeadersConf += `location = /id/${typeSlug}/${nameSlug}.rdf {\n`;
+    gappedHeadersConf += corsHeaders;
     gappedHeadersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
     gappedHeadersConf += `}\n\n`;
 
     // GAP 4: vliz linkset location still declared so Nginx serves 404 when file is missing
     gappedHeadersConf += `location = /id/${typeSlug}/${nameSlug}.linkset.json {\n`;
+    gappedHeadersConf += corsHeaders;
     gappedHeadersConf += `    add_header Link '<${entityPid}>; rel="describes"' always;\n`;
     gappedHeadersConf += `}\n\n`;
   }
@@ -292,12 +313,14 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
     `<${baseUrl}/id/dataset/arms-mbon.linkset.json>; rel="linkset"; type="application/linkset+json"`
   ];
   gappedHeadersConf += `location = /data/arms-mbon-rocrate.zip {\n`;
+  gappedHeadersConf += corsHeaders;
   gappedHeadersConf += `    add_header Link '${armsZipLinks.join(", ")}' always;\n`;
   gappedHeadersConf += `}\n\n`;
 
   // GAP 6: ro-crate-paper -> Omits cite-as header
   gappedHeadersConf += `location = /data/ro-crate-paper.pdf {\n`;
   gappedHeadersConf += `    default_type application/pdf;\n`;
+  gappedHeadersConf += corsHeaders;
   gappedHeadersConf += `}\n\n`;
 
   fs.writeFileSync(path.join(distGappedDir, "nginx-headers.conf"), gappedHeadersConf);

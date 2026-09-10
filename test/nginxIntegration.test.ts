@@ -338,6 +338,28 @@ describe("Static Generator Output & Nginx Conneg Configuration", () => {
     expect(apiBlock).toContain('<http://localhost:8080/api/observations/v1/sitemap.xml>; rel="alternate"; type="application/xml"');
     expect(apiBlock).toContain('<http://localhost:8080/api/observations/v1>; rel="collection"');
   });
+
+  it("configures Access-Control-Allow-Origin * across all routes and location blocks in nginx-headers.conf", () => {
+    const headersConf = fs.readFileSync(path.join(distDir, "nginx-headers.conf"), "utf-8");
+    const locationBlocks = headersConf.split(/(?=location\s+[=~])/g).filter(b => b.trim().startsWith("location"));
+
+    expect(locationBlocks.length).toBeGreaterThan(0);
+    for (const block of locationBlocks) {
+      const locationMatch = block.match(/location\s+([^{]+)\{/);
+      const locName = locationMatch ? locationMatch[1].trim() : "unknown";
+      expect(block).toContain("add_header Access-Control-Allow-Origin * always;");
+    }
+  });
+
+  it("configures Access-Control-Allow-Origin * and OPTIONS preflight handling in nginx.conf", () => {
+    const nginxConf = fs.readFileSync(path.resolve(process.cwd(), "nginx.conf"), "utf-8");
+    expect(nginxConf).toContain("add_header Access-Control-Allow-Origin * always;");
+    expect(nginxConf).toContain("add_header Access-Control-Allow-Methods \"GET, POST, OPTIONS, HEAD\" always;");
+    expect(nginxConf).toContain("add_header Access-Control-Expose-Headers \"Link, Content-Type, Location\" always;");
+    expect(nginxConf).toContain("if ($request_method = 'OPTIONS')");
+    expect(nginxConf).toContain("return 204;");
+  });
 });
+
 
 

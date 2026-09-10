@@ -119,4 +119,20 @@ describe("Gapped LOD Server & Gap Simulation Engine", () => {
     const gappedHeaders = fs.readFileSync(path.join(distGappedDir, "nginx-headers.conf"), "utf-8");
     expect(gappedHeaders).not.toContain('rel="latest-version"');
   });
+
+  it("configures Access-Control-Allow-Origin * across all routes and location blocks in gapped server", () => {
+    const gappedHeaders = fs.readFileSync(path.join(distGappedDir, "nginx-headers.conf"), "utf-8");
+    const locationBlocks = gappedHeaders.split(/(?=location\s+[=~])/g).filter(b => b.trim().startsWith("location"));
+
+    expect(locationBlocks.length).toBeGreaterThan(0);
+    for (const block of locationBlocks) {
+      expect(block).toContain("add_header Access-Control-Allow-Origin * always;");
+    }
+
+    const nginxGappedConf = fs.readFileSync(path.resolve(process.cwd(), "nginx-gapped.conf"), "utf-8");
+    expect(nginxGappedConf).toContain("add_header Access-Control-Allow-Origin * always;");
+    expect(nginxGappedConf).toContain("if ($request_method = 'OPTIONS')");
+    expect(nginxGappedConf).toContain("return 204;");
+  });
 });
+

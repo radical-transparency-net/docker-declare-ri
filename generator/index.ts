@@ -416,32 +416,39 @@ async function main() {
 
   // 11. Generate Nginx HTTP Headers (nginx-headers.conf)
   console.log(`Generating nginx-headers.conf with RFC 8288 Link headers...`);
+  const corsHeaders =
+    `    add_header Access-Control-Allow-Origin * always;\n` +
+    `    add_header Access-Control-Allow-Methods "GET, POST, OPTIONS, HEAD" always;\n` +
+    `    add_header Access-Control-Allow-Headers "Range, DNT, User-Agent, X-Requested-With, If-Modified-Since, Cache-Control, Content-Type, Accept, Link, Authorization" always;\n` +
+    `    add_header Access-Control-Expose-Headers "Link, Content-Type, Location" always;\n`;
   let headersConf = `# Dynamically generated RFC 8288 Link headers\n`;
 
   // Headers for root, catalog, and api-catalog
   headersConf += `location = / {\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/.well-known/api-catalog>; rel="api-catalog", <${BASE_URL}/catalog/dcat.ttl>; rel="describedby"; type="text/turtle"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /sitemap-catalog.xml {\n`;
   headersConf += `    default_type application/xml;\n`;
-  headersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/.well-known/api-catalog>; rel="self"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /api/observations/v1/sitemap.xml {\n`;
   headersConf += `    default_type application/xml;\n`;
-  headersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/api/observations/v1>; rel="self", <${BASE_URL}/.well-known/api-catalog>; rel="api-catalog"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /.well-known/api-catalog {\n`;
   headersConf += `    default_type application/linkset+json;\n`;
-  headersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/sitemap-catalog.xml>; rel="alternate"; type="application/xml", <${BASE_URL}/api/observations/v1>; rel="item"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /catalog/ {\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<https://www.w3.org/TR/vocab-dcat/>; rel="type", <${BASE_URL}/catalog/dcat.ttl>; rel="alternate"; type="text/turtle", <${BASE_URL}/catalog/dcat.jsonld>; rel="alternate"; type="application/ld+json"' always;\n`;
   headersConf += `}\n\n`;
 
@@ -459,10 +466,7 @@ async function main() {
 
   headersConf += `location = /api/observations/v1 {\n`;
   headersConf += `    default_type application/json;\n`;
-  headersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
-  headersConf += `    add_header Access-Control-Allow-Methods "GET, OPTIONS" always;\n`;
-  headersConf += `    add_header Access-Control-Allow-Headers "Range, DNT, User-Agent, X-Requested-With, If-Modified-Since, Cache-Control, Content-Type, Accept, Link" always;\n`;
-  headersConf += `    add_header Access-Control-Expose-Headers "Link, Content-Type, Location" always;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '${apiLinks.join(", ")}' always;\n`;
   headersConf += `    if ($args = "") {\n`;
   headersConf += `        return 307 $scheme://$http_host/api/observations/v1?marker_gene=18S&limit=20;\n`;
@@ -472,37 +476,39 @@ async function main() {
 
   headersConf += `location = /api/observations/v1/linkset.json {\n`;
   headersConf += `    default_type application/linkset+json;\n`;
-  headersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/api/observations/v1>; rel="describes", <${BASE_URL}/.well-known/api-catalog>; rel="collection"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /api/observations/v1/docs/ {\n`;
   headersConf += `    default_type text/html;\n`;
-  headersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/api/observations/v1/openapi.json>; rel="service-desc"; type="application/json", <${BASE_URL}/api/observations/v1>; rel="service"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /api/observations/v1/openapi.json {\n`;
   headersConf += `    default_type application/json;\n`;
-  headersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/api/observations/v1>; rel="service", <https://www.openapis.org/#profile>; rel="profile"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /api/observations/v1/meta.ttl {\n`;
   headersConf += `    default_type text/turtle;\n`;
-  headersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/api/observations/v1>; rel="describes"' always;\n`;
   headersConf += `}\n\n`;
 
   // Headers for Profiles Catalog
   headersConf += `location = /id/profiles {\n`;
   headersConf += `    default_type text/html;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<http://www.w3.org/ns/dx/prof/Profile>; rel="type"' always;\n`;
   headersConf += `    try_files /id/profiles/index.html =404;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /id/profiles/ {\n`;
   headersConf += `    default_type text/html;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<http://www.w3.org/ns/dx/prof/Profile>; rel="type"' always;\n`;
   headersConf += `    try_files /id/profiles/index.html =404;\n`;
   headersConf += `}\n\n`;
@@ -528,6 +534,7 @@ async function main() {
     }
 
     headersConf += `location = /id/profile/${prof.id}.html {\n`;
+    headersConf += corsHeaders;
     headersConf += `    add_header Link '${profileHtmlLinks.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
@@ -540,36 +547,43 @@ async function main() {
     ];
 
     headersConf += `location = /id/profile/${prof.id}.ttl {\n`;
+    headersConf += corsHeaders;
     headersConf += `    add_header Link '${profileRdfLinks.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
     headersConf += `location = /id/profile/${prof.id}.jsonld {\n`;
+    headersConf += corsHeaders;
     headersConf += `    add_header Link '${profileRdfLinks.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
     headersConf += `location = /id/profile/${prof.id}.linkset.json {\n`;
     headersConf += `    types { application/linkset+json json; }\n`;
     headersConf += `    default_type application/linkset+json;\n`;
+    headersConf += corsHeaders;
     headersConf += `    add_header Link '<${profileUri}>; rel="describes"' always;\n`;
     headersConf += `}\n\n`;
 
     if (prof.abstractProfileId && prof.version) {
       const nestedPrefix = `/id/profile/${prof.abstractProfileId}/${prof.version}`;
       headersConf += `location = ${nestedPrefix}.html {\n`;
+      headersConf += corsHeaders;
       headersConf += `    add_header Link '${profileHtmlLinks.join(", ")}' always;\n`;
       headersConf += `}\n\n`;
 
       headersConf += `location = ${nestedPrefix}.ttl {\n`;
+      headersConf += corsHeaders;
       headersConf += `    add_header Link '${profileRdfLinks.join(", ")}' always;\n`;
       headersConf += `}\n\n`;
 
       headersConf += `location = ${nestedPrefix}.jsonld {\n`;
+      headersConf += corsHeaders;
       headersConf += `    add_header Link '${profileRdfLinks.join(", ")}' always;\n`;
       headersConf += `}\n\n`;
 
       headersConf += `location = ${nestedPrefix}.linkset.json {\n`;
       headersConf += `    types { application/linkset+json json; }\n`;
       headersConf += `    default_type application/linkset+json;\n`;
+      headersConf += corsHeaders;
       headersConf += `    add_header Link '<${profileUri}>; rel="describes"' always;\n`;
       headersConf += `}\n\n`;
     }
@@ -631,11 +645,13 @@ async function main() {
     ];
 
     headersConf += `location = ${htmlPath} {\n`;
+    headersConf += corsHeaders;
     headersConf += `    add_header Link '${htmlLinks.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
     if (`/id/${typeSlug}/${nameSlug}.html` !== htmlPath) {
       headersConf += `location = /id/${typeSlug}/${nameSlug}.html {\n`;
+      headersConf += corsHeaders;
       headersConf += `    add_header Link '${htmlLinks.join(", ")}' always;\n`;
       headersConf += `}\n\n`;
     }
@@ -651,14 +667,17 @@ async function main() {
     ];
 
     headersConf += `location = /id/${typeSlug}/${nameSlug}.ttl {\n`;
+    headersConf += corsHeaders;
     headersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
     headersConf += `location = /id/${typeSlug}/${nameSlug}.jsonld {\n`;
+    headersConf += corsHeaders;
     headersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
     headersConf += `location = /id/${typeSlug}/${nameSlug}.rdf {\n`;
+    headersConf += corsHeaders;
     headersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
@@ -667,18 +686,22 @@ async function main() {
       const nestedPrefix = `/id/${typeSlug}/${parentSlug}/v${res.version}`;
 
       headersConf += `location = ${nestedPrefix}.ttl {\n`;
+      headersConf += corsHeaders;
       headersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
       headersConf += `}\n\n`;
 
       headersConf += `location = ${nestedPrefix}.jsonld {\n`;
+      headersConf += corsHeaders;
       headersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
       headersConf += `}\n\n`;
 
       headersConf += `location = ${nestedPrefix}.rdf {\n`;
+      headersConf += corsHeaders;
       headersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
       headersConf += `}\n\n`;
 
       headersConf += `location = ${nestedPrefix}.linkset.json {\n`;
+      headersConf += corsHeaders;
       headersConf += `    add_header Link '<${entityPid}>; rel="describes"' always;\n`;
       headersConf += `}\n\n`;
     }
@@ -698,6 +721,7 @@ async function main() {
       ...splitItemHeaders
     ];
     headersConf += `location = /id/${typeSlug}/${nameSlug}.linkset.json {\n`;
+    headersConf += corsHeaders;
     headersConf += `    add_header Link '${linksetHeaders.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
@@ -706,6 +730,7 @@ async function main() {
       const masterLinksetUri = `${BASE_URL}/id/${typeSlug}/${nameSlug}.linkset.json`;
       for (const splitKind of ["conneg", "profiles", "provenance"]) {
         headersConf += `location = /id/${typeSlug}/${nameSlug}.${splitKind}.linkset.json {\n`;
+        headersConf += corsHeaders;
         headersConf += `    add_header Link '<${entityPid}>; rel="describes", <${masterLinksetUri}>; rel="collection"' always;\n`;
         headersConf += `}\n\n`;
       }
@@ -716,25 +741,26 @@ async function main() {
   headersConf += `location = /id/dataset/dataset-90/history.linkset.json {\n`;
   headersConf += `    types { application/linkset+json json; }\n`;
   headersConf += `    default_type application/linkset+json;\n`;
-  headersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/id/dataset/dataset-90>; rel="describes"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /id/dataset/dataset-90/history.html {\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/id/dataset/dataset-90>; rel="describes", <${BASE_URL}/id/dataset/dataset-90/history.linkset.json>; rel="linkset"; type="application/linkset+json"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /id/profile/ro-crate-package-profile/history.linkset.json {\n`;
   headersConf += `    types { application/linkset+json json; }\n`;
   headersConf += `    default_type application/linkset+json;\n`;
-  headersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/id/profile/ro-crate-package-profile>; rel="describes"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /id/profile/dcat-dataset-profile/history.linkset.json {\n`;
   headersConf += `    types { application/linkset+json json; }\n`;
   headersConf += `    default_type application/linkset+json;\n`;
-  headersConf += `    add_header Access-Control-Allow-Origin * always;\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/id/profile/dcat-dataset-profile>; rel="describes"' always;\n`;
   headersConf += `}\n\n`;
 
@@ -749,6 +775,7 @@ async function main() {
     `<${BASE_URL}/id/dataset/arms-mbon.linkset.json>; rel="linkset"; type="application/linkset+json"`
   ];
   headersConf += `location = /data/arms-mbon-rocrate.zip {\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '${armsZipLinks.join(", ")}' always;\n`;
   headersConf += `}\n\n`;
 
@@ -761,6 +788,7 @@ async function main() {
     `<${BASE_URL}/id/dataset/arms-mbon.linkset.json>; rel="linkset"; type="application/linkset+json"`
   ];
   headersConf += `location = /data/arms-mbon-18s.csv {\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '${armsCsvLinks.join(", ")}' always;\n`;
   headersConf += `}\n\n`;
 
@@ -773,6 +801,7 @@ async function main() {
     `<${BASE_URL}/id/dataset/arms-2018.linkset.json>; rel="linkset"; type="application/linkset+json"`
   ];
   headersConf += `location = /data/arms-2018-samples.csv {\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '${arms2018CsvLinks.join(", ")}' always;\n`;
   headersConf += `}\n\n`;
 
@@ -785,6 +814,7 @@ async function main() {
     `<${BASE_URL}/id/publication/ro-crate-paper.linkset.json>; rel="linkset"; type="application/linkset+json"`
   ];
   headersConf += `location = /data/ro-crate-paper.pdf {\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '${paperPdfLinks.join(", ")}' always;\n`;
   headersConf += `}\n\n`;
 
@@ -796,6 +826,7 @@ async function main() {
     `<${BASE_URL}/id/dataset/north-sea-sensors.linkset.json>; rel="linkset"; type="application/linkset+json"`
   ];
   headersConf += `location = /data/north-sea-sensors-latest.csv {\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '${sensorCsvLinks.join(", ")}' always;\n`;
   headersConf += `}\n\n`;
 
@@ -808,6 +839,7 @@ async function main() {
     `<${BASE_URL}/id/dataset/dataset-90/v1.0.linkset.json>; rel="linkset"; type="application/linkset+json"`
   ];
   headersConf += `location = /data/dataset-90-v1.0.csv {\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '${d90v1Links.join(", ")}' always;\n`;
   headersConf += `}\n\n`;
 
@@ -819,6 +851,7 @@ async function main() {
     `<${BASE_URL}/id/dataset/dataset-90/v2.0.linkset.json>; rel="linkset"; type="application/linkset+json"`
   ];
   headersConf += `location = /data/dataset-90-v2.0.csv {\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '${d90v2Links.join(", ")}' always;\n`;
   headersConf += `}\n\n`;
 
@@ -831,6 +864,7 @@ async function main() {
     `<${BASE_URL}/id/dataset/dataset-90/v2.1.linkset.json>; rel="linkset"; type="application/linkset+json"`
   ];
   headersConf += `location = /data/dataset-90-v2.1.csv {\n`;
+  headersConf += corsHeaders;
   headersConf += `    add_header Link '${d90v21Links.join(", ")}' always;\n`;
   headersConf += `}\n\n`;
 
