@@ -26,8 +26,7 @@ export function generateProfileLinkset(profile: Profile, baseUrl: string) {
   const primaryObj: any = {
     anchor: profileUri,
     type: [
-      { href: "https://www.rfc-editor.org/info/rfc6906", title: "RFC 6906 Profile Link Relation" },
-      { href: "http://www.w3.org/ns/dx/prof/Profile", title: "W3C Profiles Vocabulary" }
+      { href: "http://www.w3.org/ns/dx/prof/Profile", title: "W3C Profiles Vocabulary (prof:Profile)" }
     ],
     describedby: [
       { href: `${profileUri}.ttl`, type: "text/turtle" },
@@ -76,18 +75,15 @@ export function generateProfileLinkset(profile: Profile, baseUrl: string) {
       primaryObj,
       {
         anchor: `${profileUri}.ttl`,
-        self: [{ href: profileUri }],
-        profile: [{ href: "http://www.w3.org/ns/dx/prof/Profile" }]
+        self: [{ href: profileUri }]
       },
       {
         anchor: `${profileUri}.jsonld`,
-        self: [{ href: profileUri }],
-        profile: [{ href: "http://www.w3.org/ns/dx/prof/Profile" }]
+        self: [{ href: profileUri }]
       },
       {
         anchor: `${profileUri}.html`,
-        self: [{ href: profileUri }],
-        profile: [{ href: "http://www.w3.org/ns/dx/prof/Profile" }]
+        self: [{ href: profileUri }]
       }
     ]
   };
@@ -116,6 +112,7 @@ export function generateProfileHistoryLinkset(profile: Profile, versions: Profil
 export function generateProfileTurtle(profile: Profile, baseUrl: string): string {
   const profileUri = getProfileUri(profile, baseUrl);
   let ttl = `@prefix prof: <http://www.w3.org/ns/dx/prof/> .\n`;
+  ttl += `@prefix schema: <http://schema.org/> .\n`;
   ttl += `@prefix dcterms: <http://purl.org/dc/terms/> .\n`;
   ttl += `@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n`;
   ttl += `@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n\n`;
@@ -127,12 +124,19 @@ export function generateProfileTurtle(profile: Profile, baseUrl: string): string
   ttl += `    dcterms:publisher "${profile.publisher}" ;\n`;
   ttl += `    prof:isProfileOf <${profile.conformsToStandard}> ;\n`;
 
+  const hasPartUris: string[] = [];
   if (profile.composedProfiles && profile.composedProfiles.length > 0) {
-    const subUris = profile.composedProfiles.map(s => {
+    for (const s of profile.composedProfiles) {
       const sub = getProfileById(s);
-      return `<${sub ? getProfileUri(sub, baseUrl) : `${baseUrl}/id/profile/${s}`}>`;
-    }).join(",\n        ");
-    ttl += `    dcterms:hasPart ${subUris} ;\n`;
+      hasPartUris.push(`<${sub ? getProfileUri(sub, baseUrl) : `${baseUrl}/id/profile/${s}`}>`);
+    }
+  }
+  if (profile.abstractProfileId) {
+    const absProf = getProfileById(profile.abstractProfileId);
+    hasPartUris.push(`<${absProf ? getProfileUri(absProf, baseUrl) : `${baseUrl}/id/profile/${profile.abstractProfileId}`}>`);
+  }
+  if (hasPartUris.length > 0) {
+    ttl += `    schema:hasPart ${hasPartUris.join(",\n        ")} ;\n`;
   }
 
   ttl += `    prof:hasResource [\n`;
@@ -154,6 +158,7 @@ export function generateProfileJsonLd(profile: Profile, baseUrl: string): string
   const jsonld: any = {
     "@context": {
       "prof": "http://www.w3.org/ns/dx/prof/",
+      "schema": "http://schema.org/",
       "dcterms": "http://purl.org/dc/terms/",
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#"
     },
@@ -166,11 +171,19 @@ export function generateProfileJsonLd(profile: Profile, baseUrl: string): string
     "prof:isProfileOf": { "@id": profile.conformsToStandard }
   };
 
+  const hasPartEntries: Array<{ "@id": string }> = [];
   if (profile.composedProfiles && profile.composedProfiles.length > 0) {
-    jsonld["dcterms:hasPart"] = profile.composedProfiles.map(s => {
+    for (const s of profile.composedProfiles) {
       const sub = getProfileById(s);
-      return { "@id": sub ? getProfileUri(sub, baseUrl) : `${baseUrl}/id/profile/${s}` };
-    });
+      hasPartEntries.push({ "@id": sub ? getProfileUri(sub, baseUrl) : `${baseUrl}/id/profile/${s}` });
+    }
+  }
+  if (profile.abstractProfileId) {
+    const absProf = getProfileById(profile.abstractProfileId);
+    hasPartEntries.push({ "@id": absProf ? getProfileUri(absProf, baseUrl) : `${baseUrl}/id/profile/${profile.abstractProfileId}` });
+  }
+  if (hasPartEntries.length > 0) {
+    jsonld["schema:hasPart"] = hasPartEntries;
   }
 
   return JSON.stringify(jsonld, null, 2);
@@ -180,7 +193,7 @@ export function generateProfileHtml(profile: Profile, baseUrl: string): string {
   const composedHtml = profile.composedProfiles && profile.composedProfiles.length > 0
     ? `
       <div class="meta-section" style="margin-top: 1.5rem;">
-        <h3 style="font-size: 1.15rem; color: var(--vliz-blue);"><i class="fa-solid fa-layer-group" style="color: var(--marine-teal);"></i> Composed Sub-Profiles (RT-P02 via rel="item"):</h3>
+        <h3 style="font-size: 1.15rem; color: var(--vliz-blue);"><i class="fa-solid fa-layer-group" style="color: var(--marine-teal);"></i> Composed Sub-Profiles (RT-P02 via rel="http://schema.org/hasPart"):</h3>
         <p style="font-size: 0.95rem; color: var(--text-secondary);">This composite profile aggregates and guarantees conformance to the following constituent standards:</p>
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; margin-top: 1rem;">
           ${profile.composedProfiles.map(subId => {
@@ -212,7 +225,6 @@ export function generateProfileHtml(profile: Profile, baseUrl: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="type" href="https://www.rfc-editor.org/info/rfc6906">
   <link rel="type" href="http://www.w3.org/ns/dx/prof/Profile">
   <link rel="describedby" type="text/turtle" href="/id/profile/${profile.id}.ttl">
   <link rel="describedby" type="application/ld+json" href="/id/profile/${profile.id}.jsonld">
@@ -240,11 +252,12 @@ export function generateProfileHtml(profile: Profile, baseUrl: string): string {
             Profile URI
             <span style="font-size: 0.75rem; background: #dcfce7; color: #166534; padding: 0.15rem 0.5rem; border-radius: 9999px; font-weight: 600; margin-left: 0.4rem; text-transform: none;"><i class="fa-solid fa-circle-check"></i> Local Canonical Endpoint</span>
           </div>
-          <code style="font-size: 0.95rem; color: var(--vliz-blue); background: var(--bg-subtle); padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); margin-top: 0.35rem; display: inline-block;">${baseUrl}/id/profile/${profile.id}.html</code>
+          <code style="font-size: 0.95rem; color: var(--vliz-blue); background: var(--bg-subtle); padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); margin-top: 0.35rem; display: inline-block;">${getProfileUri(profile, baseUrl)}</code>
         </div>
-        <div style="display: flex; gap: 0.5rem;">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
           <a href="/id/profile/${profile.id}.ttl" class="btn-download" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;"><i class="fa-solid fa-file-code"></i> Turtle RDF</a>
           <a href="/id/profile/${profile.id}.linkset.json" class="btn-download" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;"><i class="fa-solid fa-link"></i> RFC 9264 Linkset</a>
+          <a href="/id/profile/${profile.id}.weblinks.ttl" class="btn-download" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;"><i class="fa-solid fa-diagram-project"></i> rtwl: WebLinks (TTL)</a>
         </div>
       </div>
 
@@ -256,7 +269,7 @@ export function generateProfileHtml(profile: Profile, baseUrl: string): string {
         <div>
           <strong style="color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase;">Conforms To Standard:</strong>
           <div style="font-size: 0.95rem; margin-top: 0.2rem;"><a href="${profile.conformsToStandard}" target="_blank" style="color: var(--vliz-blue); font-weight: 600;">${profile.conformsToStandard}</a></div>
-          ${!profile.isAtomic ? `<div style="margin-top: 0.35rem;"><a href="${profile.specUrl}" target="_blank" style="color: var(--marine-teal); font-size: 0.85rem; font-weight: 600;"><i class="fa-solid fa-arrow-up-right-from-square"></i> EOSC RT-P02 (Profile Composition) Spec &rarr;</a></div>` : ''}
+          ${!profile.isAtomic ? `<div style="margin-top: 0.35rem;"><a href="${profile.specUrl}" target="_blank" style="color: var(--marine-teal); font-size: 0.85rem; font-weight: 600;"><i class="fa-solid fa-arrow-up-right-from-square"></i> RT-P02 (Profile Composition) Spec &rarr;</a></div>` : ''}
         </div>
       </div>
 
@@ -296,7 +309,7 @@ export function generateProfileCatalogHtml(profiles: Profile[], baseUrl: string)
       <span class="hero-tag">Radical Transparency Profiles (RFC 6906 & RT-P02)</span>
       <h2 class="detail-title">📑 Semantic Profiles & Composition Registry</h2>
       <p style="font-size: 1.05rem; color: var(--text-secondary); margin: 0.5rem 0 0; max-width: 900px;">
-        Exposing explicit profile declarations (<code style="background: var(--bg-subtle); padding: 0.2rem 0.4rem; border-radius: 4px;">rel="profile"</code>) and recursive profile hierarchies (<code style="background: var(--bg-subtle); padding: 0.2rem 0.4rem; border-radius: 4px;">rel="item"</code>) across all marine linked data resources.
+        Exposing explicit profile declarations (<code style="background: var(--bg-subtle); padding: 0.2rem 0.4rem; border-radius: 4px;">rel="profile"</code>) and recursive profile hierarchies (<code style="background: var(--bg-subtle); padding: 0.2rem 0.4rem; border-radius: 4px;">rel="http://schema.org/hasPart"</code>) across all marine linked data resources.
       </p>
     </div>
   </div>

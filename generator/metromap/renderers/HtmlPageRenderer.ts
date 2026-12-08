@@ -336,7 +336,7 @@ export class HtmlPageRenderer {
     <!-- Pattern Implementation Matrix -->
     <div style="margin-top: 2rem; background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: var(--radius-lg); padding: 1.75rem; box-shadow: var(--shadow-sm);">
       <h3 style="font-size: 1.3rem; margin: 0 0 0.5rem; color: var(--vliz-blue);"><i class="fa-solid fa-list-check" style="color: var(--marine-teal);"></i> Radical Transparency Patterns Implementation Status</h3>
-      <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.25rem;">Live audit of all official EOSC Radical Transparency patterns implemented in this Docker container reference server:</p>
+      <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.25rem;">Live audit of all <a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/" target="_blank" style="color: var(--vliz-blue); font-weight: 600;">Radical Transparency Linkset Usage Patterns (RT-P01 to RT-P09)</a> and <a href="https://radical-transparency.net/semantic-assets/weblink/" target="_blank" style="color: var(--marine-teal); font-weight: 600;">rtwl: Semantic Assets</a> implemented in this Docker container reference server:</p>
       
       <div style="overflow-x: auto;">
         <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
@@ -357,7 +357,7 @@ export class HtmlPageRenderer {
               <td style="padding: 0.6rem 0.8rem;"><span class="hero-tag" style="background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; font-size: 0.75rem;">✅ Verified</span></td>
               <td style="padding: 0.6rem 0.8rem;"><code>rel="profile"</code></td>
               <td style="padding: 0.6rem 0.8rem;"><code>dist/id/profile/*.ttl</code>, <code>dist/id/*/*.ttl</code></td>
-              <td style="padding: 0.6rem 0.8rem;"><a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/blob/main/proposals/radical-transparency/linkset-usage-patterns/01-profile-declaration.md" target="_blank">01-profile-declaration.md</a></td>
+              <td style="padding: 0.6rem 0.8rem;"><a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/#rt-p01" target="_blank">RT-P01 (ReSpec)</a></td>
             </tr>
             <tr style="border-bottom: 1px solid var(--panel-border);">
               <td style="padding: 0.6rem 0.8rem; font-weight: 700; color: #0369a1;">RT-P02: Profile Composition</td>
@@ -365,7 +365,7 @@ export class HtmlPageRenderer {
               <td style="padding: 0.6rem 0.8rem;"><span class="hero-tag" style="background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; font-size: 0.75rem;">✅ Verified</span></td>
               <td style="padding: 0.6rem 0.8rem;"><code>rel="http://schema.org/hasPart"</code></td>
               <td style="padding: 0.6rem 0.8rem;"><code>dist/id/profile/*.linkset.json</code></td>
-              <td style="padding: 0.6rem 0.8rem;"><a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/blob/main/proposals/radical-transparency/linkset-usage-patterns/02-profile-composition.md" target="_blank">02-profile-composition.md</a></td>
+              <td style="padding: 0.6rem 0.8rem;"><a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/#rt-p02" target="_blank">RT-P02 (ReSpec)</a></td>
             </tr>
             <tr style="border-bottom: 1px solid var(--panel-border);">
               <td style="padding: 0.6rem 0.8rem; font-weight: 700; color: #ea580c;">RT-P03: Content Negotiation Menu</td>
@@ -373,7 +373,7 @@ export class HtmlPageRenderer {
               <td style="padding: 0.6rem 0.8rem;"><span class="hero-tag" style="background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; font-size: 0.75rem;">✅ Verified</span></td>
               <td style="padding: 0.6rem 0.8rem;"><code>rel="alternate"</code>, <code>rel="self"</code></td>
               <td style="padding: 0.6rem 0.8rem;"><code>dist/nginx-coneg.conf</code>, <code>dist/id/*/*.linkset.json</code></td>
-              <td style="padding: 0.6rem 0.8rem;"><a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/blob/main/proposals/radical-transparency/linkset-usage-patterns/03-content-negotiation-menu.md" target="_blank">03-content-negotiation-menu.md</a></td>
+              <td style="padding: 0.6rem 0.8rem;"><a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/#rt-p03" target="_blank">RT-P03 (ReSpec)</a></td>
             </tr>
             <tr style="border-bottom: 1px solid var(--panel-border);">
               <td style="padding: 0.6rem 0.8rem; font-weight: 700; color: #16a34a;">RT-P04: No Landing Page Solution</td>
@@ -381,7 +381,7 @@ export class HtmlPageRenderer {
               <td style="padding: 0.6rem 0.8rem;"><span class="hero-tag" style="background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; font-size: 0.75rem;">✅ Verified</span></td>
               <td style="padding: 0.6rem 0.8rem;"><code>rel="cite-as"</code>, <code>rel="describedby"</code></td>
               <td style="padding: 0.6rem 0.8rem;"><code>dist/data/arms-mbon-rocrate.zip</code></td>
-              <td style="padding: 0.6rem 0.8rem;"><a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/blob/main/proposals/radical-transparency/linkset-usage-patterns/04-no-landing-page-solution.md" target="_blank">04-no-landing-page-solution.md</a></td>
+              <td style="padding: 0.6rem 0.8rem;"><a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/#rt-p04" target="_blank">RT-P04 (ReSpec)</a></td>
             </tr>
             <tr style="border-bottom: 1px solid var(--panel-border);">
               <td style="padding: 0.6rem 0.8rem; font-weight: 700; color: #0d9488;">RT-P05: Subsetting API</td>
@@ -389,7 +389,7 @@ export class HtmlPageRenderer {
               <td style="padding: 0.6rem 0.8rem;"><span class="hero-tag" style="background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; font-size: 0.75rem;">✅ Verified</span></td>
               <td style="padding: 0.6rem 0.8rem;"><code>rel="cite-as"</code>, <code>rel="service-desc"</code></td>
               <td style="padding: 0.6rem 0.8rem;"><code>dist/api/observations/v1/openapi.json</code>, <code>dist/api/observations/v1/data.json</code></td>
-              <td style="padding: 0.6rem 0.8rem;"><a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/blob/main/proposals/radical-transparency/linkset-usage-patterns/05-subsetting-api.md" target="_blank">05-subsetting-api.md</a></td>
+              <td style="padding: 0.6rem 0.8rem;"><a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/#rt-p05" target="_blank">RT-P05 (ReSpec)</a></td>
             </tr>
             <tr style="border-bottom: 1px solid var(--panel-border);">
               <td style="padding: 0.6rem 0.8rem; font-weight: 700; color: #0284c7;">RT-P06: Hostwide Resource Discovery</td>
@@ -397,7 +397,7 @@ export class HtmlPageRenderer {
               <td style="padding: 0.6rem 0.8rem;"><span class="hero-tag" style="background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; font-size: 0.75rem;">✅ Verified</span></td>
               <td style="padding: 0.6rem 0.8rem;"><code>rs:ln rel="linkset"</code>, <code>rel="profile"</code></td>
               <td style="padding: 0.6rem 0.8rem;"><code>dist/robots.txt</code>, <code>dist/sitemap.xml</code></td>
-              <td style="padding: 0.6rem 0.8rem;"><a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/blob/main/proposals/radical-transparency/linkset-usage-patterns/06-hostwide-discovery.md" target="_blank">06-hostwide-discovery.md</a></td>
+              <td style="padding: 0.6rem 0.8rem;"><a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/#rt-p06" target="_blank">RT-P06 (ReSpec)</a></td>
             </tr>
             <tr style="border-bottom: 1px solid var(--panel-border);">
               <td style="padding: 0.6rem 0.8rem; font-weight: 700; color: #0284c7;">RT-P07: Catalogue Assisted Exposure</td>
@@ -405,15 +405,23 @@ export class HtmlPageRenderer {
               <td style="padding: 0.6rem 0.8rem;"><span class="hero-tag" style="background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; font-size: 0.75rem;">✅ Verified</span></td>
               <td style="padding: 0.6rem 0.8rem;"><code>rel="api-catalog"</code>, <code>sitemap-index</code></td>
               <td style="padding: 0.6rem 0.8rem;"><code>dist/sitemap-index.xml</code>, <code>dist/sitemap-catalog.xml</code></td>
-              <td style="padding: 0.6rem 0.8rem;"><a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/blob/main/proposals/radical-transparency/linkset-usage-patterns/07-catalog-assistance.md" target="_blank">07-catalog-assistance.md</a></td>
+              <td style="padding: 0.6rem 0.8rem;"><a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/#rt-p07" target="_blank">RT-P07 (ReSpec)</a></td>
             </tr>
             <tr style="border-bottom: 1px solid var(--panel-border);">
               <td style="padding: 0.6rem 0.8rem; font-weight: 700; color: #ca8a04;">RT-P08: Large Linkset Split-Up</td>
               <td style="padding: 0.6rem 0.8rem;"><span class="hero-tag" style="background:#f0fdf4; color:#16a34a;">Layer 4</span></td>
               <td style="padding: 0.6rem 0.8rem;"><span class="hero-tag" style="background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; font-size: 0.75rem;">✅ Verified Showcase</span></td>
               <td style="padding: 0.6rem 0.8rem;"><code>rel="item"</code>, <code>rel="collection"</code></td>
-              <td style="padding: 0.6rem 0.8rem;"><code>dist/id/dataset/arms-mbon.*.linkset.json</code></td>
-              <td style="padding: 0.6rem 0.8rem;"><a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/blob/main/proposals/radical-transparency/linkset-usage-patterns/08-large-linksets.md" target="_blank">08-large-linksets.md</a></td>
+              <td style="padding: 0.6rem 0.8rem;"><code>dist/id/dataset/arms-mbon.*.linkset.json</code>, <code>*.weblinks.ttl</code></td>
+              <td style="padding: 0.6rem 0.8rem;"><a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/#rt-p08" target="_blank">RT-P08 (ReSpec)</a></td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--panel-border);">
+              <td style="padding: 0.6rem 0.8rem; font-weight: 700; color: #8b5cf6;">RT-P09: Release Linking</td>
+              <td style="padding: 0.6rem 0.8rem;"><span class="hero-tag" style="background:#f5f3ff; color:#7c3aed;">Layer 2</span></td>
+              <td style="padding: 0.6rem 0.8rem;"><span class="hero-tag" style="background:#f0fdf4; color:#16a34a; border-color:#bbf7d0; font-size: 0.75rem;">✅ Verified</span></td>
+              <td style="padding: 0.6rem 0.8rem;"><code>rel="latest-version"</code>, <code>rel="version-history"</code></td>
+              <td style="padding: 0.6rem 0.8rem;"><code>dist/id/dataset/dataset-90/history.linkset.json</code></td>
+              <td style="padding: 0.6rem 0.8rem;"><a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/#rt-p09" target="_blank">RT-P09 (ReSpec)</a></td>
             </tr>
           </tbody>
         </table>

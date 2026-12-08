@@ -113,10 +113,22 @@ export function generateLinkset(resource: MarineEntity, baseUrl: string): object
 
   // Showcase RT-P08 (Large Linkset Split-Up) on arms-mbon
   if (nameSlug === "arms-mbon") {
-    primaryObj.linkset = [
-      { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.conneg.linkset.json`, title: "Content Negotiation Variants Linkset" },
-      { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.profiles.linkset.json`, title: "Profiles & Conformance Linkset" },
-      { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.provenance.linkset.json`, title: "Provenance & Attribution Linkset" }
+    primaryObj.item = [
+      {
+        href: `${baseUrl}/id/${typeSlug}/${nameSlug}.conneg.linkset.json`,
+        type: "application/linkset+json",
+        title: "Content Negotiation Variants Linkset"
+      },
+      {
+        href: `${baseUrl}/id/${typeSlug}/${nameSlug}.profiles.linkset.json`,
+        type: "application/linkset+json",
+        title: "Profiles & Conformance Linkset"
+      },
+      {
+        href: `${baseUrl}/id/${typeSlug}/${nameSlug}.provenance.linkset.json`,
+        type: "application/linkset+json",
+        title: "Provenance & Attribution Linkset"
+      }
     ];
   } else if (resource.distributions && resource.distributions.length > 0) {
     primaryObj.item = resource.distributions.map(d => ({
@@ -195,8 +207,7 @@ export function generateSplitLinksets(resource: MarineEntity, baseUrl: string): 
       linkset: [
         {
           anchor: resourceUri,
-          self: [{ href: `${baseUrl}/id/${typeSlug}/${nameSlug}.conneg.linkset.json` }],
-          collection: [{ href: masterLinksetUri }],
+          collection: [{ href: masterLinksetUri, type: "application/linkset+json" }],
           alternate: [
             { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.ttl`, type: "text/turtle; charset=utf-8" },
             { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.jsonld`, type: "application/ld+json" },
@@ -231,8 +242,7 @@ export function generateSplitLinksets(resource: MarineEntity, baseUrl: string): 
       linkset: [
         {
           anchor: resourceUri,
-          self: [{ href: `${baseUrl}/id/${typeSlug}/${nameSlug}.profiles.linkset.json` }],
-          collection: [{ href: masterLinksetUri }],
+          collection: [{ href: masterLinksetUri, type: "application/linkset+json" }],
           profile: resource.profileId ? [{ href: `${baseUrl}/id/profile/${resource.profileId}` }] : []
         }
       ]
@@ -241,8 +251,7 @@ export function generateSplitLinksets(resource: MarineEntity, baseUrl: string): 
       linkset: [
         {
           anchor: resourceUri,
-          self: [{ href: `${baseUrl}/id/${typeSlug}/${nameSlug}.provenance.linkset.json` }],
-          collection: [{ href: masterLinksetUri }],
+          collection: [{ href: masterLinksetUri, type: "application/linkset+json" }],
           author: [{ href: `${baseUrl}/id/person/katrina` }],
           publisher: [{ href: `${baseUrl}/id/institute/vliz` }],
           "http://schema.org/isPartOf": [{ href: `${baseUrl}/id/project/maregraph` }]
@@ -265,7 +274,21 @@ export function generateApiCatalog(baseUrl: string): object {
         alternate: [
           {
             href: `${baseUrl}/sitemap-catalog.xml`,
-            type: "application/xml"
+            type: "application/xml; profile=http://www.sitemaps.org/schemas/sitemap/0.9"
+          }
+        ]
+      },
+      {
+        anchor: `${baseUrl}/api/observations/v1`,
+        profile: [
+          {
+            href: "https://www.openapis.org/#profile"
+          }
+        ],
+        alternate: [
+          {
+            href: `${baseUrl}/api/observations/v1/sitemap.xml`,
+            type: "application/xml; profile=http://www.sitemaps.org/schemas/sitemap/0.9"
           }
         ]
       }

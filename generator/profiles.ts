@@ -287,7 +287,7 @@ sosa:ObservationShape
   },
 
   // -------------------------------------------------------------
-  // 2. COMPOSITE PROFILES (Implementing RT-P02 via rel="item")
+  // 2. COMPOSITE PROFILES (Implementing RT-P02 via rel="http://schema.org/hasPart")
   // -------------------------------------------------------------
   {
     id: "marine-genomic-dataset-profile",
@@ -296,7 +296,7 @@ sosa:ObservationShape
     publisher: "Flanders Marine Institute (VLIZ) Open Science",
     isAtomic: false,
     conformsToStandard: "https://www.w3.org/TR/dx-prof/",
-    specUrl: "https://github.com/eosc-semantic-interop/if-solutions-proposals/blob/main/proposals/radical-transparency/linkset-usage-patterns/02-profile-composition.md",
+    specUrl: "https://radical-transparency-net.github.io/spec-linkset-usage-patterns/#rt-p02",
     composedProfiles: [
       "schema-dataset-profile",
       "dcat3-dataset-profile",
@@ -322,7 +322,7 @@ vliz:MarineGenomicShape
     publisher: "Flanders Marine Institute (VLIZ) Open Science",
     isAtomic: false,
     conformsToStandard: "https://www.w3.org/TR/dx-prof/",
-    specUrl: "https://github.com/eosc-semantic-interop/if-solutions-proposals/blob/main/proposals/radical-transparency/linkset-usage-patterns/02-profile-composition.md",
+    specUrl: "https://radical-transparency-net.github.io/spec-linkset-usage-patterns/#rt-p02",
     composedProfiles: [
       "schema-dataset-profile",
       "dcat3-dataset-profile",
@@ -346,7 +346,7 @@ vliz:MarineEcologicalShape
     publisher: "LifeWatch / VLIZ Sensor Network",
     isAtomic: false,
     conformsToStandard: "https://www.w3.org/TR/dx-prof/",
-    specUrl: "https://github.com/eosc-semantic-interop/if-solutions-proposals/blob/main/proposals/radical-transparency/linkset-usage-patterns/02-profile-composition.md",
+    specUrl: "https://radical-transparency-net.github.io/spec-linkset-usage-patterns/#rt-p02",
     composedProfiles: [
       "schema-dataset-profile",
       "dcat3-dataset-profile",

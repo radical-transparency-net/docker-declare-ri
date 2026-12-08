@@ -108,7 +108,7 @@ export class SvgRenderer {
         id: p.id,
         number: p.number,
         name: p.name,
-        docUrl: p.docUrl || "https://github.com/eosc-semantic-interop/if-solutions-proposals/tree/main/proposals/radical-transparency/linkset-usage-patterns",
+        docUrl: p.docUrl || "https://radical-transparency-net.github.io/spec-linkset-usage-patterns/",
         themeColor: p.themeColor
       }))).replace(/"/g, '&quot;');
 

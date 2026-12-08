@@ -87,7 +87,7 @@ export const SPECS_REGISTRY = {
     "ResourceSync Framework (Signmap)",
     "Community",
     "https://www.openarchives.org/rs/toc",
-    "Extends Sitemap protocol with rs:ln and xhtml:link annotations for synchronization and discovery."
+    "Extends Sitemap protocol with ResourceSync rs:ln annotations for synchronization and hostwide discovery."
   ),
   DCAT_3: new Specification(
     "DCAT_3",
@@ -120,6 +120,22 @@ export const SPECS_REGISTRY = {
     "Community",
     "https://spec.openapis.org/oas/v3.0.3",
     "Machine-readable API contract and interactive documentation standard."
+  ),
+  DX_PROF: new Specification(
+    "DX_PROF",
+    "W3C DX-PROF",
+    "The Profiles Vocabulary",
+    "W3C",
+    "https://www.w3.org/TR/dx-prof/",
+    "Defines prof:Profile and profile descriptor relations for declaring and describing conformance profiles."
+  ),
+  RTWL: new Specification(
+    "RTWL",
+    "rtwl:",
+    "Radical Transparency WebLink Vocabulary",
+    "Radical Transparency Network",
+    "https://radical-transparency.net/semantic-assets/weblink/",
+    "Reification vocabulary (rtwl:WebLink, rtwl:TargetAttribute, rtwl:Linkset) for lifting RFC 8288/9264 links into RDF."
   )
 };
 

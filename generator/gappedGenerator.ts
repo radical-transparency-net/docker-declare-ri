@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { getEntityTypeSlug, getEntityNameSlug, getEntityHtmlPath } from "./types";
 import { RESOURCES } from "./resources";
-import { PROFILES } from "./profiles";
+import { PROFILES, getProfileById } from "./profiles";
 import { getProfileUri } from "./profileGenerator";
 
 export async function generateGappedSite(distGappedDir: string, baseUrl: string): Promise<void> {
@@ -49,10 +49,14 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
   const arms2018Jsonld = path.join(arms2018Dir, "arms-2018.jsonld");
   const arms2018Rdf = path.join(arms2018Dir, "arms-2018.rdf");
   const arms2018Linkset = path.join(arms2018Dir, "arms-2018.linkset.json");
+  const arms2018WeblinksTtl = path.join(arms2018Dir, "arms-2018.weblinks.ttl");
+  const arms2018WeblinksJsonld = path.join(arms2018Dir, "arms-2018.weblinks.jsonld");
   if (fs.existsSync(arms2018Ttl)) fs.unlinkSync(arms2018Ttl);
   if (fs.existsSync(arms2018Jsonld)) fs.unlinkSync(arms2018Jsonld);
   if (fs.existsSync(arms2018Rdf)) fs.unlinkSync(arms2018Rdf);
   if (fs.existsSync(arms2018Linkset)) fs.unlinkSync(arms2018Linkset);
+  if (fs.existsSync(arms2018WeblinksTtl)) fs.unlinkSync(arms2018WeblinksTtl);
+  if (fs.existsSync(arms2018WeblinksJsonld)) fs.unlinkSync(arms2018WeblinksJsonld);
 
   // GAP 4: vliz (Missing RFC 9264 Linkset File -> 404)
   const vlizLinkset = path.join(distGappedDir, "id", "institute", "vliz.linkset.json");
@@ -195,19 +199,47 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
   // Profile headers
   for (const prof of PROFILES) {
     const profileUri = getProfileUri(prof, baseUrl);
+    const hasPartLinks: string[] = [];
+    if (prof.composedProfiles && prof.composedProfiles.length > 0) {
+      for (const subId of prof.composedProfiles) {
+        const sub = getProfileById(subId);
+        const subUri = sub ? getProfileUri(sub, baseUrl) : `${baseUrl}/id/profile/${subId}`;
+        hasPartLinks.push(`<${subUri}>; rel="http://schema.org/hasPart"`);
+      }
+    }
+    if (prof.abstractProfileId) {
+      const absProf = getProfileById(prof.abstractProfileId);
+      const absUri = absProf ? getProfileUri(absProf, baseUrl) : `${baseUrl}/id/profile/${prof.abstractProfileId}`;
+      hasPartLinks.push(`<${absUri}>; rel="http://schema.org/hasPart"`);
+    }
+
+    const profileHtmlLinks = [
+      `<${profileUri}>; rel="self"`,
+      `<http://www.w3.org/ns/dx/prof/Profile>; rel="type"`,
+      `<${profileUri}.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+      ...hasPartLinks
+    ];
+
+    const profileRdfLinks = [
+      `<${profileUri}>; rel="self"`,
+      `<http://www.w3.org/ns/dx/prof/Profile>; rel="type"`,
+      `<${profileUri}.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+      ...hasPartLinks
+    ];
+
     gappedHeadersConf += `location = /id/profile/${prof.id}.html {\n`;
     gappedHeadersConf += corsHeaders;
-    gappedHeadersConf += `    add_header Link '<https://www.rfc-editor.org/info/rfc6906>; rel="type", <http://www.w3.org/ns/dx/prof/Profile>; rel="profile", <http://www.w3.org/ns/dx/prof/Profile>; rel="type", <${profileUri}.linkset.json>; rel="linkset"; type="application/linkset+json"' always;\n`;
+    gappedHeadersConf += `    add_header Link '${profileHtmlLinks.join(", ")}' always;\n`;
     gappedHeadersConf += `}\n\n`;
 
     gappedHeadersConf += `location = /id/profile/${prof.id}.ttl {\n`;
     gappedHeadersConf += corsHeaders;
-    gappedHeadersConf += `    add_header Link '<${profileUri}>; rel="describes", <https://www.rfc-editor.org/info/rfc6906>; rel="type", <http://www.w3.org/ns/dx/prof/Profile>; rel="profile", <http://www.w3.org/ns/dx/prof/Profile>; rel="type"' always;\n`;
+    gappedHeadersConf += `    add_header Link '${profileRdfLinks.join(", ")}' always;\n`;
     gappedHeadersConf += `}\n\n`;
 
     gappedHeadersConf += `location = /id/profile/${prof.id}.jsonld {\n`;
     gappedHeadersConf += corsHeaders;
-    gappedHeadersConf += `    add_header Link '<${profileUri}>; rel="describes", <https://www.rfc-editor.org/info/rfc6906>; rel="type", <http://www.w3.org/ns/dx/prof/Profile>; rel="profile", <http://www.w3.org/ns/dx/prof/Profile>; rel="type"' always;\n`;
+    gappedHeadersConf += `    add_header Link '${profileRdfLinks.join(", ")}' always;\n`;
     gappedHeadersConf += `}\n\n`;
 
     gappedHeadersConf += `location = /id/profile/${prof.id}.linkset.json {\n`;
@@ -219,17 +251,17 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
       const nestedPrefix = `/id/profile/${prof.abstractProfileId}/${prof.version}`;
       gappedHeadersConf += `location = ${nestedPrefix}.html {\n`;
       gappedHeadersConf += corsHeaders;
-      gappedHeadersConf += `    add_header Link '<https://www.rfc-editor.org/info/rfc6906>; rel="type", <http://www.w3.org/ns/dx/prof/Profile>; rel="profile", <http://www.w3.org/ns/dx/prof/Profile>; rel="type", <${profileUri}.linkset.json>; rel="linkset"; type="application/linkset+json"' always;\n`;
+      gappedHeadersConf += `    add_header Link '${profileHtmlLinks.join(", ")}' always;\n`;
       gappedHeadersConf += `}\n\n`;
 
       gappedHeadersConf += `location = ${nestedPrefix}.ttl {\n`;
       gappedHeadersConf += corsHeaders;
-      gappedHeadersConf += `    add_header Link '<${profileUri}>; rel="describes", <https://www.rfc-editor.org/info/rfc6906>; rel="type", <http://www.w3.org/ns/dx/prof/Profile>; rel="profile", <http://www.w3.org/ns/dx/prof/Profile>; rel="type"' always;\n`;
+      gappedHeadersConf += `    add_header Link '${profileRdfLinks.join(", ")}' always;\n`;
       gappedHeadersConf += `}\n\n`;
 
       gappedHeadersConf += `location = ${nestedPrefix}.jsonld {\n`;
       gappedHeadersConf += corsHeaders;
-      gappedHeadersConf += `    add_header Link '<${profileUri}>; rel="describes", <https://www.rfc-editor.org/info/rfc6906>; rel="type", <http://www.w3.org/ns/dx/prof/Profile>; rel="profile", <http://www.w3.org/ns/dx/prof/Profile>; rel="type"' always;\n`;
+      gappedHeadersConf += `    add_header Link '${profileRdfLinks.join(", ")}' always;\n`;
       gappedHeadersConf += `}\n\n`;
 
       gappedHeadersConf += `location = ${nestedPrefix}.linkset.json {\n`;
@@ -263,6 +295,7 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
     const typeHeader = `<${typeUri}>; rel="type"`;
 
     const htmlLinks: string[] = [
+      `<${entityPid}>; rel="self"`,
       ...profileHeaders,
       typeHeader,
       `<${baseUrl}/id/${typeSlug}/${nameSlug}.ttl>; rel="describedby"; type="text/turtle"`,
@@ -276,7 +309,7 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
     gappedHeadersConf += `}\n\n`;
 
     const rdfLinks: string[] = [
-      `<${entityPid}>; rel="describes"`,
+      `<${entityPid}>; rel="self"`,
       ...profileHeaders,
       typeHeader,
       `<${baseUrl}/id/${typeSlug}/${nameSlug}.linkset.json>; rel="linkset"; type="application/linkset+json"`
@@ -299,6 +332,8 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
 
     // GAP 4: vliz linkset location still declared so Nginx serves 404 when file is missing
     gappedHeadersConf += `location = /id/${typeSlug}/${nameSlug}.linkset.json {\n`;
+    gappedHeadersConf += `    types { application/linkset+json json; }\n`;
+    gappedHeadersConf += `    default_type application/linkset+json;\n`;
     gappedHeadersConf += corsHeaders;
     gappedHeadersConf += `    add_header Link '<${entityPid}>; rel="describes"' always;\n`;
     gappedHeadersConf += `}\n\n`;

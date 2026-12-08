@@ -39,10 +39,11 @@ describe("RDF Serialization & Linkset Generation", () => {
     expect(linkset.linkset[0].type[0].href).toBe("https://schema.org/Dataset");
     expect(linkset.linkset[0].profile[0].href).toBe("http://localhost:8080/id/profile/marine-genomic-dataset-profile");
     expect(linkset.linkset[0]["cite-as"][0].href).toBe("http://localhost:8080/doi/10.14284/578");
-    expect(linkset.linkset[0].linkset.length).toBe(3);
-    expect(linkset.linkset[0].linkset[0].href).toBe("http://localhost:8080/id/dataset/arms-mbon.conneg.linkset.json");
-    expect(linkset.linkset[0].linkset[1].href).toBe("http://localhost:8080/id/dataset/arms-mbon.profiles.linkset.json");
-    expect(linkset.linkset[0].linkset[2].href).toBe("http://localhost:8080/id/dataset/arms-mbon.provenance.linkset.json");
+    expect(linkset.linkset[0].item.length).toBe(3);
+    expect(linkset.linkset[0].item[0].href).toBe("http://localhost:8080/id/dataset/arms-mbon.conneg.linkset.json");
+    expect(linkset.linkset[0].item[0].type).toBe("application/linkset+json");
+    expect(linkset.linkset[0].item[1].href).toBe("http://localhost:8080/id/dataset/arms-mbon.profiles.linkset.json");
+    expect(linkset.linkset[0].item[2].href).toBe("http://localhost:8080/id/dataset/arms-mbon.provenance.linkset.json");
     expect(linkset.linkset[0].alternate.some((a: any) => a.href === "http://localhost:8080/id/dataset/arms-mbon.ttl" && a.type.includes("text/turtle"))).toBe(true);
     expect(linkset.linkset[0].alternate.some((a: any) => a.href === "http://localhost:8080/id/dataset/arms-mbon.html")).toBe(true);
     expect(linkset.linkset.some((entry: any) => entry.anchor === "http://localhost:8080/id/dataset/arms-mbon.ttl" && entry.self[0].href === "http://localhost:8080/id/dataset/arms-mbon")).toBe(true);

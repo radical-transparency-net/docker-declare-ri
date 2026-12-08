@@ -872,11 +872,12 @@ export function renderFooter(): string {
   <footer>
     <div class="footer-container">
       <div>
-        <strong>VLIZ Marine Linked Data Portal</strong> — Live Reference Implementation implementing the <a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/tree/main/proposals/radical-transparency" target="_blank" style="color: #ffffff; text-decoration: underline;">EOSC Radical Transparency (RT) Proposals</a> & Linkset Usage Patterns (RFC 8288, RFC 9264, RFC 9727, RFC 6906, RFC 6573, RFC 8574).
+        <strong>VLIZ Marine Linked Data Portal</strong> — Live Reference Implementation implementing the <a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/" target="_blank" style="color: #ffffff; text-decoration: underline;">Radical Transparency (RT) Linkset Usage Patterns</a> (<a href="https://radical-transparency.net/semantic-assets/weblink/" target="_blank" style="color: #ffffff; text-decoration: underline;">rtwl: Semantic Assets</a>; RFC 8288, RFC 9264, RFC 9727, RFC 6906, RFC 6573, RFC 8574, RFC 5829).
       </div>
       <div class="footer-links">
-        <a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/tree/main/proposals/radical-transparency" target="_blank" title="EOSC Radical Transparency Proposals on GitHub">🐙 EOSC RT Proposals (GitHub)</a>
-        <a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/tree/main/proposals/radical-transparency/linkset-usage-patterns" target="_blank" title="EOSC Linkset Usage Patterns (RT-P01 to RT-P08)">📋 RT Patterns (RT-P01..08)</a>
+        <a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/" target="_blank" title="Radical Transparency Linkset Usage Patterns (RT-P01 to RT-P09)">📋 RT Spec (RT-P01..09)</a>
+        <a href="https://github.com/radical-transparency-net/spec-linkset-usage-patterns" target="_blank" title="Radical Transparency Spec Repository on GitHub">🐙 RT Spec Repo (GitHub)</a>
+        <a href="https://radical-transparency.net/semantic-assets/weblink/" target="_blank" title="rtwl: Radical Transparency WebLink Vocabulary">🔗 rtwl: WebLink Vocab</a>
         <a href="/map.html">🗺️ Metro Map</a>
         <a href="/audit.html">📊 Gap Audit</a>
         <a href="/id/profiles">📑 Profiles</a>
@@ -896,23 +897,28 @@ function renderRtBox(resourceId: string, isDataset = false): string {
   const resource = getResourceById(resourceId);
   const typeSlug = resource ? getEntityTypeSlug(resource) : (resourceId.startsWith("profile-") ? "profile" : "dataset");
   const nameSlug = resource ? getEntityNameSlug(resource) : getEntityNameSlug(resourceId);
+  const idPath = resource ? getEntityIdPath(resource) : `/id/${typeSlug}/${nameSlug}`;
 
   return `
         <div class="rt-box">
           <h4>🌐 Radical Transparency Links</h4>
           <p style="font-size: 0.85rem; color: #134e4a; margin: 0 0 0.85rem;">
-            This resource implements RFC 8288 web linking, RFC 9264 JSON linksets, and content negotiation.
+            This resource implements RFC 8288 web linking, RFC 9264 JSON linksets, <code>rtwl:</code> lifted RDF, and content negotiation.
           </p>
           <ul class="rt-links-list">
-            <li>🐢 <a href="/id/${typeSlug}/${nameSlug}.ttl">Download Turtle (RDF)</a></li>
-            <li>📜 <a href="/id/${typeSlug}/${nameSlug}.jsonld">Download JSON-LD</a></li>
-            <li>🏷️ <a href="/id/${typeSlug}/${nameSlug}.rdf">Download RDF/XML</a></li>
-            <li>🔗 <a href="/id/${typeSlug}/${nameSlug}.linkset.json">RFC 9264 Linkset JSON</a></li>
+            <li>🐢 <a href="${idPath}.ttl">Download Turtle (RDF)</a></li>
+            <li>📜 <a href="${idPath}.jsonld">Download JSON-LD</a></li>
+            <li>🏷️ <a href="${idPath}.rdf">Download RDF/XML</a></li>
+            <li>🔗 <a href="${idPath}.linkset.json">RFC 9264 Linkset JSON</a></li>
+            <li>🧬 <a href="${idPath}.weblinks.ttl">WebLinks RDF (rtwl: Turtle)</a></li>
+            <li>🧩 <a href="${idPath}.weblinks.jsonld">WebLinks RDF (rtwl: JSON-LD)</a></li>
             ${isDataset ? `<li>⚡ <a href="/api/observations/v1/docs/">Subsetting API Explorer</a></li>` : ''}
             <li>🗺️ <a href="/map.html"><strong>Interactive Protocol Metro Map</strong></a></li>
             <li style="border-top: 1px dashed #99f6e4; margin-top: 0.75rem; padding-top: 0.75rem;">📄 <a href="https://open-science.vliz.be/papers/2026-radical-transparency-position/2026-radical-transparency-position.pdf" target="_blank">RT Position Paper (PDF)</a></li>
             <li>📊 <a href="https://docs.google.com/presentation/d/1-dJbI4bJfCL5JKKE9QHYsqayXkZkOjy1rxcYCuu2ou8/edit" target="_blank">Presentation Slides (Google Docs)</a></li>
-            <li>🐙 <a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/tree/main/proposals/radical-transparency" target="_blank">EOSC Proposals Repo (GitHub)</a></li>
+            <li>📋 <a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/" target="_blank">RT Linkset Patterns Spec (ReSpec)</a></li>
+            <li>🐙 <a href="https://github.com/radical-transparency-net/spec-linkset-usage-patterns" target="_blank">RT Spec Repo (GitHub)</a></li>
+            <li>🔗 <a href="https://radical-transparency.net/semantic-assets/weblink/" target="_blank">rtwl: WebLink Vocabulary</a></li>
             <li>🌐 <a href="https://www.iana.org/assignments/link-relations" target="_blank">IANA Link Relations Registry</a></li>
           </ul>
         </div>`;
@@ -1058,8 +1064,14 @@ export function renderCatalogHomeHtml(resources: MarineEntity[], baseUrl: string
           <a href="https://docs.google.com/presentation/d/1-dJbI4bJfCL5JKKE9QHYsqayXkZkOjy1rxcYCuu2ou8/edit" target="_blank" class="rt-btn">
             📊 Slides (Google Docs)
           </a>
-          <a href="https://github.com/eosc-semantic-interop/if-solutions-proposals/tree/main/proposals/radical-transparency" target="_blank" class="rt-btn">
-            🐙 EOSC Proposals Repo
+          <a href="https://radical-transparency-net.github.io/spec-linkset-usage-patterns/" target="_blank" class="rt-btn">
+            📋 RT Spec (ReSpec)
+          </a>
+          <a href="https://github.com/radical-transparency-net/spec-linkset-usage-patterns" target="_blank" class="rt-btn">
+            🐙 RT Spec Repo
+          </a>
+          <a href="https://radical-transparency.net/semantic-assets/weblink/" target="_blank" class="rt-btn">
+            🔗 rtwl: WebLink Vocab
           </a>
           <a href="https://www.iana.org/assignments/link-relations" target="_blank" class="rt-btn">
             🌐 IANA Link Relations

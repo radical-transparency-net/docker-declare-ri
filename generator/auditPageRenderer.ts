@@ -30,7 +30,7 @@ export const RESOURCE_GAP_SPECS: ResourceGapSpec[] = [
     port8080Status: "100% Compliant",
     port8081Status: "100% Compliant",
     missingPatterns: [],
-    compliantPatterns: ["RT-P01", "RT-P02", "RT-P03", "RT-P04", "RT-P05", "RT-P06", "RT-P07", "RT-P08"],
+    compliantPatterns: ["RT-P01", "RT-P02", "RT-P03", "RT-P04", "RT-P05", "RT-P06", "RT-P07", "RT-P08", "RT-P09"],
     description: "Fully compliant control baseline on both servers for side-by-side comparison.",
     testCommand8080: "curl -I http://localhost:8080/id/dataset/arms-mbon",
     testCommand8081: "curl -I http://localhost:8081/id/dataset/arms-mbon",
@@ -184,7 +184,7 @@ export const RESOURCE_GAP_SPECS: ResourceGapSpec[] = [
 
 export function generateComplianceJson(baseUrl8080: string, baseUrl8081: string): object {
   return {
-    title: "EOSC Radical Transparency Dual-Container Compliance Audit",
+    title: "Radical Transparency Dual-Container Compliance Audit",
     generatedAt: new Date().toISOString(),
     instances: {
       referenceServer: {
@@ -208,7 +208,7 @@ export function generateComplianceJson(baseUrl8080: string, baseUrl8081: string)
       archetype: spec.archetype,
       referencePort8080: {
         status: spec.port8080Status,
-        compliantPatterns: ["RT-P01", "RT-P02", "RT-P03", "RT-P04", "RT-P05", "RT-P06", "RT-P07", "RT-P08"],
+        compliantPatterns: ["RT-P01", "RT-P02", "RT-P03", "RT-P04", "RT-P05", "RT-P06", "RT-P07", "RT-P08", "RT-P09"],
         missingPatterns: []
       },
       gappedPort8081: {
@@ -248,7 +248,7 @@ export function generateAuditHtml(baseUrl8080: string, baseUrl8081: string): str
       <div class="rt-proposal-bar" style="margin-top: 1.5rem;">
         <div class="rt-proposal-info">
           <h4>Dual-Container Verification & Compliance API</h4>
-          <p>Automated parity diagnostics and machine-readable JSON evaluating RT-P01 through RT-P08 specifications.</p>
+          <p>Automated parity diagnostics and machine-readable JSON evaluating RT-P01 through RT-P09 specifications.</p>
         </div>
         <div class="rt-proposal-buttons">
           <a href="/compliance.json" target="_blank" class="rt-btn primary">
@@ -271,7 +271,7 @@ export function generateAuditHtml(baseUrl8080: string, baseUrl8081: string): str
         <span class="badge-port" style="color: #16a34a; background: #f0fdf4; border-color: #bbf7d0;"><i class="fa-solid fa-server"></i> REFERENCE CONTAINER (PORT 8080)</span>
         <h3>Gold Standard Reference Instance</h3>
         <p style="color: var(--text-secondary); font-size: 0.92rem; line-height: 1.5; margin: 0 0 1rem;">
-          100% compliant implementation featuring all 8 EOSC Radical Transparency patterns (RT-P01 through RT-P08), bidirectional RFC 9264 JSON Linksets, W3C DX-PROF validation shapes, RFC 9727 API catalogs, and ResourceSync sitemaps.
+          100% compliant implementation featuring all 9 Radical Transparency patterns (RT-P01 through RT-P09), bidirectional RFC 9264 JSON Linksets, <code>rtwl:</code> lifted RDF, W3C DX-PROF validation shapes, RFC 9727 API catalogs, and ResourceSync sitemaps.
         </p>
         <div style="font-size: 0.85rem; font-weight: 700; color: #16a34a;">
           ✅ Compliance Score: 100% (All 9 Resources Pass)

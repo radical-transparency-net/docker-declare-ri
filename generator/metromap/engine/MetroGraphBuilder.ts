@@ -130,7 +130,7 @@ export class MetroGraphBuilder {
     getOrCreateNode("node-domain-root", "/", "/ (Domain Root)", "RFC 8288 Header Bootstrap", "domain", ["RFC_8288", "RFC_9727"], "Primary domain entrypoint.");
     getOrCreateNode("node-robots", "/robots.txt", "/robots.txt", "Robots Directives", "domain", ["RFC_8288"], "Directs harvesters to sitemap.xml.");
     getOrCreateNode("node-sitemap-index", "/sitemap-index.xml", "/sitemap-index.xml", "Sitemap Index (RT-P07)", "domain", ["RESOURCESYNC", "RFC_8288"], "Hierarchical sitemap index.");
-    getOrCreateNode("node-sitemap", "/sitemap.xml", "/sitemap.xml", "rs:ln & xhtml:link Signmap", "domain", ["RESOURCESYNC", "RFC_8288"], "Enhanced Signmap index.");
+    getOrCreateNode("node-sitemap", "/sitemap.xml", "/sitemap.xml", "ResourceSync rs:ln Signmap", "domain", ["RESOURCESYNC", "RFC_8288"], "Enhanced Signmap index.");
     getOrCreateNode("node-sitemap-catalog", "/sitemap-catalog.xml", "/sitemap-catalog.xml", "Catalog Sub-Sitemap (RT-P07)", "domain", ["RESOURCESYNC", "DCAT_3"], "Catalog sitemap.");
     getOrCreateNode("node-api-catalog", "/.well-known/api-catalog", "/.well-known/api-catalog", "RFC 9727 Discovery", "api", ["RFC_9727"], "Host API discovery catalog.");
     getOrCreateNode("node-dcat-catalog", "/catalog/dcat.ttl", "/catalog/dcat.ttl", "DCAT-3 Catalogue", "domain", ["DCAT_3"], "W3C DCAT dataset catalogue.");

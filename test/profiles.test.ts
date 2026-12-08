@@ -24,6 +24,8 @@ describe("Profiles System & RT-P02 Composition", () => {
     expect(ttl).toContain("http://localhost:8080/id/profile/marine-genomic-dataset-profile");
     expect(ttl).toContain("a prof:Profile ;");
     expect(ttl).toContain("prof:isProfileOf");
+    expect(ttl).toContain("schema:hasPart <http://localhost:8080/id/profile/schema-dataset-profile>");
+    expect(ttl).not.toContain("dcterms:hasPart");
     expect(ttl).toContain("vliz:MarineGenomicShape");
   });
 
@@ -34,15 +36,14 @@ describe("Profiles System & RT-P02 Composition", () => {
     expect(linkset.linkset).toBeDefined();
     expect(linkset.linkset[0].anchor).toBe("http://localhost:8080/id/profile/marine-genomic-dataset-profile");
     expect(linkset.linkset[0].type).toEqual([
-      { href: "https://www.rfc-editor.org/info/rfc6906", title: "RFC 6906 Profile Link Relation" },
-      { href: "http://www.w3.org/ns/dx/prof/Profile", title: "W3C Profiles Vocabulary" }
+      { href: "http://www.w3.org/ns/dx/prof/Profile", title: "W3C Profiles Vocabulary (prof:Profile)" }
     ]);
     expect(linkset.linkset[0].describedby).toBeDefined();
     expect(linkset.linkset[0].describedby[0].href).toBe("http://localhost:8080/id/profile/marine-genomic-dataset-profile.ttl");
     const ttlAnchor = linkset.linkset.find((e: any) => e.anchor === "http://localhost:8080/id/profile/marine-genomic-dataset-profile.ttl");
     expect(ttlAnchor).toBeDefined();
     expect(ttlAnchor.self[0].href).toBe("http://localhost:8080/id/profile/marine-genomic-dataset-profile");
-    expect(ttlAnchor.profile[0].href).toBe("http://www.w3.org/ns/dx/prof/Profile");
+    expect(ttlAnchor.profile).toBeUndefined();
     expect(linkset.linkset[0]["http://schema.org/hasPart"]).toBeDefined();
     expect(linkset.linkset[0]["http://schema.org/hasPart"][0].href).toBe("http://localhost:8080/id/profile/schema-dataset-profile");
   });

@@ -1,7 +1,7 @@
 import { RTPattern } from "../models/RTPattern";
 import { SPECS_REGISTRY } from "./specsRegistry";
 
-const EOSC_BASE_URL = "https://github.com/eosc-semantic-interop/if-solutions-proposals/blob/main/proposals/radical-transparency/linkset-usage-patterns";
+const RT_SPEC_BASE_URL = "https://radical-transparency-net.github.io/spec-linkset-usage-patterns";
 
 export const RT_PATTERNS_REGISTRY: RTPattern[] = [
   new RTPattern(
@@ -13,18 +13,18 @@ export const RT_PATTERNS_REGISTRY: RTPattern[] = [
     "#0284c7",
     "#f0f9ff",
     node => node.category === "dataset" || node.category === "institute" || node.category === "publication" || node.specs.some(s => s.id === "RFC_6906"),
-    `${EOSC_BASE_URL}/01-profile-declaration.md`
+    `${RT_SPEC_BASE_URL}/#rt-p01`
   ),
   new RTPattern(
     "RT_P02",
     2,
     "Profile Composition",
-    "Recursive hierarchy of profile declarations using rel=\"item\" to infer compound profile conformance across composite digital assets.",
-    [SPECS_REGISTRY.RFC_6906, SPECS_REGISTRY.RFC_6573, SPECS_REGISTRY.RFC_8288],
+    "Recursive hierarchy of profile declarations using rel=\"http://schema.org/hasPart\" to infer compound profile conformance across composite digital assets.",
+    [SPECS_REGISTRY.RFC_6906, SPECS_REGISTRY.SCHEMA_ORG, SPECS_REGISTRY.RFC_8288],
     "#0369a1",
     "#f0f9ff",
     node => node.category === "dataset" && node.specs.some(s => s.id === "RFC_6906"),
-    `${EOSC_BASE_URL}/02-profile-composition.md`
+    `${RT_SPEC_BASE_URL}/#rt-p02`
   ),
   new RTPattern(
     "RT_P03",
@@ -35,7 +35,7 @@ export const RT_PATTERNS_REGISTRY: RTPattern[] = [
     "#ea580c",
     "#fff7ed",
     node => node.id.includes("pid") || node.id.includes("html") || node.id.includes("ttl") || node.id.includes("jsonld") || node.id.includes("rdf") || node.uri.includes("/id/") || node.uri.includes("/resource/"),
-    `${EOSC_BASE_URL}/03-content-negotiation-menu.md`
+    `${RT_SPEC_BASE_URL}/#rt-p03`
   ),
   new RTPattern(
     "RT_P04",
@@ -46,7 +46,7 @@ export const RT_PATTERNS_REGISTRY: RTPattern[] = [
     "#16a34a",
     "#f0fdf4",
     node => node.category === "distribution",
-    `${EOSC_BASE_URL}/04-no-landing-page-solution.md`
+    `${RT_SPEC_BASE_URL}/#rt-p04`
   ),
   new RTPattern(
     "RT_P05",
@@ -57,18 +57,18 @@ export const RT_PATTERNS_REGISTRY: RTPattern[] = [
     "#0d9488",
     "#f0fdfa",
     node => node.category === "api" || node.uri.includes("/api/"),
-    `${EOSC_BASE_URL}/05-subsetting-api.md`
+    `${RT_SPEC_BASE_URL}/#rt-p05`
   ),
   new RTPattern(
     "RT_P06",
     6,
     "Hostwide Resource Discovery",
-    "Domain-level discovery cascade mixing ResourceSync rs:ln and xhtml:link signmaps into robots.txt and sitemap.xml for automated crawler onboarding.",
+    "Domain-level discovery cascade mixing ResourceSync rs:ln signmaps into robots.txt and sitemap.xml for automated crawler onboarding.",
     [SPECS_REGISTRY.RESOURCESYNC, SPECS_REGISTRY.RFC_8288],
     "#0284c7",
     "#f0f9ff",
     node => node.category === "domain" && (node.id.includes("root") || node.id.includes("robots") || node.id.includes("sitemap")),
-    `${EOSC_BASE_URL}/06-hostwide-discovery.md`
+    `${RT_SPEC_BASE_URL}/#rt-p06`
   ),
   new RTPattern(
     "RT_P07",
@@ -79,18 +79,18 @@ export const RT_PATTERNS_REGISTRY: RTPattern[] = [
     "#0284c7",
     "#f0f9ff",
     node => node.id.includes("api-catalog") || node.id.includes("dcat") || node.id.includes("catalog"),
-    `${EOSC_BASE_URL}/07-catalog-assistance.md`
+    `${RT_SPEC_BASE_URL}/#rt-p07`
   ),
   new RTPattern(
     "RT_P08",
     8,
     "Large Linkset Split-up",
     "Decomposes extensive web link graphs into manageable, cacheable JSON linkset files using rel=\"item\" and rel=\"collection\".",
-    [SPECS_REGISTRY.RFC_6573, SPECS_REGISTRY.RFC_9264],
+    [SPECS_REGISTRY.RFC_6573, SPECS_REGISTRY.RFC_9264, SPECS_REGISTRY.RTWL],
     "#ca8a04",
     "#fefce8",
     node => node.category === "linkset" || node.uri.includes(".linkset.json") || node.uri.includes("/linksets/"),
-    `${EOSC_BASE_URL}/08-large-linksets.md`
+    `${RT_SPEC_BASE_URL}/#rt-p08`
   ),
   new RTPattern(
     "RT_P09",
@@ -101,7 +101,7 @@ export const RT_PATTERNS_REGISTRY: RTPattern[] = [
     "#8b5cf6",
     "#f5f3ff",
     node => node.id.includes("history") || node.id.includes("v1") || node.id.includes("v2") || node.uri.includes("/history") || node.uri.includes("/v1.") || node.uri.includes("/v2."),
-    `${EOSC_BASE_URL}/09-release-links.md`
+    `${RT_SPEC_BASE_URL}/#rt-p09`
   )
 ];
 

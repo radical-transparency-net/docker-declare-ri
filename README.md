@@ -263,7 +263,9 @@ curl -s http://localhost:8081/id/person/katrina.linkset.json
 
 * **IANA Link Relations Registry**: [https://www.iana.org/assignments/link-relations](https://www.iana.org/assignments/link-relations)
 * **Radical Transparency Position Paper**: [https://open-science.vliz.be/papers/2026-radical-transparency-position/2026-radical-transparency-position.pdf](https://open-science.vliz.be/papers/2026-radical-transparency-position/2026-radical-transparency-position.pdf)
-* **EOSC Semantic Interoperability Proposals**: [GitHub Repository](https://github.com/eosc-semantic-interop/if-solutions-proposals/tree/main/proposals/radical-transparency)
+* **Radical Transparency Linkset Usage Patterns (ReSpec)**: [https://radical-transparency-net.github.io/spec-linkset-usage-patterns/](https://radical-transparency-net.github.io/spec-linkset-usage-patterns/)
+* **Radical Transparency Spec Repository (GitHub)**: [https://github.com/radical-transparency-net/spec-linkset-usage-patterns](https://github.com/radical-transparency-net/spec-linkset-usage-patterns)
+* **Radical Transparency WebLink Vocabulary (`rtwl:`)**: [https://radical-transparency.net/semantic-assets/weblink/](https://radical-transparency.net/semantic-assets/weblink/)
 * **RFC 8288** — Web Linking
 * **RFC 9264** — Linkset: Media Types and a Link Relation Type for Link Sets
 * **RFC 9727** — The API Catalog Link Relation Type
