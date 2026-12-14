@@ -175,8 +175,10 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
 
   // Root and Catalog
   gappedHeadersConf += `location = / {\n`;
+  gappedHeadersConf += `    default_type text/html;\n`;
   gappedHeadersConf += corsHeaders;
   gappedHeadersConf += `    add_header Link '<${baseUrl}/.well-known/api-catalog>; rel="api-catalog", <${baseUrl}/catalog/dcat.ttl>; rel="describedby"; type="text/turtle"' always;\n`;
+  gappedHeadersConf += `    try_files /index.html =404;\n`;
   gappedHeadersConf += `}\n\n`;
 
   gappedHeadersConf += `location = /.well-known/api-catalog {\n`;
@@ -185,8 +187,10 @@ export async function generateGappedSite(distGappedDir: string, baseUrl: string)
   gappedHeadersConf += `}\n\n`;
 
   gappedHeadersConf += `location = /catalog/ {\n`;
+  gappedHeadersConf += `    default_type text/html;\n`;
   gappedHeadersConf += corsHeaders;
-  gappedHeadersConf += `    add_header Link '<https://www.w3.org/TR/vocab-dcat/>; rel="type", <${baseUrl}/catalog/dcat.ttl>; rel="alternate"; type="text/turtle"' always;\n`;
+  gappedHeadersConf += `    add_header Link '<http://www.w3.org/ns/dcat#Catalog>; rel="type", <https://www.w3.org/TR/vocab-dcat/>; rel="profile", <${baseUrl}/catalog/dcat.ttl>; rel="alternate"; type="text/turtle"' always;\n`;
+  gappedHeadersConf += `    try_files /catalog/index.html =404;\n`;
   gappedHeadersConf += `}\n\n`;
 
   // GAP 7: marineinfo-api -> Omit rel="cite-as" and rel="service-desc"

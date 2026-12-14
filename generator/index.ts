@@ -4,7 +4,7 @@ import { RESOURCES, getResourceById } from "./resources";
 import { PROFILES, getProfileById } from "./profiles";
 import { serializeJsonLd, serializeTurtle, serializeRDFXML, expandUri } from "./rdfSerializer";
 import { generateDcatCatalog } from "./dcatGenerator";
-import { generateLinkset, generateSplitLinksets, generateApiCatalog, generateHistoryLinkset } from "./linksetGenerator";
+import { generateLinkset, generateSplitLinksets, generateApiCatalog, generateHistoryLinkset, serializeLinksetText } from "./linksetGenerator";
 import { generateWeblinksTurtle, generateWeblinksJsonLd } from "./weblinkRdfGenerator";
 import { generateDataPayloads } from "./dataPayloads";
 import { generateOpenApiSpec, generateApiDocsHtml, generateApiSampleResponses } from "./openApiGenerator";
@@ -97,6 +97,7 @@ async function main() {
     const ttl = serializeTurtle(resource, BASE_URL);
     const rdf = serializeRDFXML(resource, BASE_URL);
     const linkset = generateLinkset(resource, BASE_URL);
+    const linksetText = serializeLinksetText(linkset as any);
 
     // Flat files
     const sourceLinksetUri = `${BASE_URL}${getEntityIdPath(resource)}.linkset.json`;
@@ -107,6 +108,7 @@ async function main() {
     fs.writeFileSync(path.join(targetDir, `${nameSlug}.ttl`), ttl);
     fs.writeFileSync(path.join(targetDir, `${nameSlug}.rdf`), rdf);
     fs.writeFileSync(path.join(targetDir, `${nameSlug}.linkset.json`), JSON.stringify(linkset, null, 2));
+    fs.writeFileSync(path.join(targetDir, `${nameSlug}.linkset`), linksetText);
     fs.writeFileSync(path.join(targetDir, `${nameSlug}.weblinks.ttl`), weblinksTtl);
     fs.writeFileSync(path.join(targetDir, `${nameSlug}.weblinks.jsonld`), weblinksJsonLd);
 
@@ -121,6 +123,7 @@ async function main() {
       fs.writeFileSync(path.join(nestedDir, `v${resource.version}.ttl`), ttl);
       fs.writeFileSync(path.join(nestedDir, `v${resource.version}.rdf`), rdf);
       fs.writeFileSync(path.join(nestedDir, `v${resource.version}.linkset.json`), JSON.stringify(linkset, null, 2));
+      fs.writeFileSync(path.join(nestedDir, `v${resource.version}.linkset`), linksetText);
       fs.writeFileSync(path.join(nestedDir, `v${resource.version}.weblinks.ttl`), weblinksTtl);
       fs.writeFileSync(path.join(nestedDir, `v${resource.version}.weblinks.jsonld`), weblinksJsonLd);
     }
@@ -129,8 +132,11 @@ async function main() {
     if (resource.id === "resource-arms-mbon") {
       const splitLinksets = generateSplitLinksets(resource, BASE_URL);
       fs.writeFileSync(path.join(targetDir, `${nameSlug}.conneg.linkset.json`), JSON.stringify(splitLinksets.conneg, null, 2));
+      fs.writeFileSync(path.join(targetDir, `${nameSlug}.conneg.linkset`), serializeLinksetText(splitLinksets.conneg as any));
       fs.writeFileSync(path.join(targetDir, `${nameSlug}.profiles.linkset.json`), JSON.stringify(splitLinksets.profiles, null, 2));
+      fs.writeFileSync(path.join(targetDir, `${nameSlug}.profiles.linkset`), serializeLinksetText(splitLinksets.profiles as any));
       fs.writeFileSync(path.join(targetDir, `${nameSlug}.provenance.linkset.json`), JSON.stringify(splitLinksets.provenance, null, 2));
+      fs.writeFileSync(path.join(targetDir, `${nameSlug}.provenance.linkset`), serializeLinksetText(splitLinksets.provenance as any));
     }
   }
 
@@ -148,6 +154,7 @@ async function main() {
 
   for (const profile of PROFILES) {
     const profileLinkset = generateProfileLinkset(profile, BASE_URL);
+    const profileLinksetText = serializeLinksetText(profileLinkset as any);
     const profLinksetUri = `${getProfileUri(profile, BASE_URL)}.linkset.json`;
     const profWeblinksTtl = generateWeblinksTurtle(profileLinkset as any, profLinksetUri);
     const profWeblinksJsonLd = generateWeblinksJsonLd(profileLinkset as any, profLinksetUri);
@@ -156,6 +163,7 @@ async function main() {
     fs.writeFileSync(path.join(DIST_DIR, "id", "profile", `${profile.id}.ttl`), generateProfileTurtle(profile, BASE_URL));
     fs.writeFileSync(path.join(DIST_DIR, "id", "profile", `${profile.id}.jsonld`), generateProfileJsonLd(profile, BASE_URL));
     fs.writeFileSync(path.join(DIST_DIR, "id", "profile", `${profile.id}.linkset.json`), JSON.stringify(profileLinkset, null, 2));
+    fs.writeFileSync(path.join(DIST_DIR, "id", "profile", `${profile.id}.linkset`), profileLinksetText);
     fs.writeFileSync(path.join(DIST_DIR, "id", "profile", `${profile.id}.weblinks.ttl`), profWeblinksTtl);
     fs.writeFileSync(path.join(DIST_DIR, "id", "profile", `${profile.id}.weblinks.jsonld`), profWeblinksJsonLd);
 
@@ -168,6 +176,7 @@ async function main() {
       fs.writeFileSync(path.join(nestedProfDir, `${profile.version}.ttl`), generateProfileTurtle(profile, BASE_URL));
       fs.writeFileSync(path.join(nestedProfDir, `${profile.version}.jsonld`), generateProfileJsonLd(profile, BASE_URL));
       fs.writeFileSync(path.join(nestedProfDir, `${profile.version}.linkset.json`), JSON.stringify(profileLinkset, null, 2));
+      fs.writeFileSync(path.join(nestedProfDir, `${profile.version}.linkset`), profileLinksetText);
       fs.writeFileSync(path.join(nestedProfDir, `${profile.version}.weblinks.ttl`), profWeblinksTtl);
       fs.writeFileSync(path.join(nestedProfDir, `${profile.version}.weblinks.jsonld`), profWeblinksJsonLd);
     }
@@ -184,7 +193,9 @@ async function main() {
     if (!fs.existsSync(roCrateHistDir)) {
       fs.mkdirSync(roCrateHistDir, { recursive: true });
     }
-    fs.writeFileSync(path.join(roCrateHistDir, "history.linkset.json"), JSON.stringify(generateProfileHistoryLinkset(roCrateAbstract, roCrateVersions, BASE_URL), null, 2));
+    const roCrateHistLs = generateProfileHistoryLinkset(roCrateAbstract, roCrateVersions, BASE_URL);
+    fs.writeFileSync(path.join(roCrateHistDir, "history.linkset.json"), JSON.stringify(roCrateHistLs, null, 2));
+    fs.writeFileSync(path.join(roCrateHistDir, "history.linkset"), serializeLinksetText(roCrateHistLs as any));
   }
 
   // Generate DCAT Dataset Profile History Linkset
@@ -199,7 +210,9 @@ async function main() {
     if (!fs.existsSync(dcatHistDir)) {
       fs.mkdirSync(dcatHistDir, { recursive: true });
     }
-    fs.writeFileSync(path.join(dcatHistDir, "history.linkset.json"), JSON.stringify(generateProfileHistoryLinkset(dcatAbstract, dcatVersions, BASE_URL), null, 2));
+    const dcatHistLs = generateProfileHistoryLinkset(dcatAbstract, dcatVersions, BASE_URL);
+    fs.writeFileSync(path.join(dcatHistDir, "history.linkset.json"), JSON.stringify(dcatHistLs, null, 2));
+    fs.writeFileSync(path.join(dcatHistDir, "history.linkset"), serializeLinksetText(dcatHistLs as any));
   }
 
   // 6. Generate OpenAPI Specification & Subsetting API Explorer in /api/observations/v1/
@@ -221,6 +234,7 @@ async function main() {
   const apiLinksetJson = generateLinkset(apiResource, BASE_URL);
   const apiLinksetUri = `${BASE_URL}/api/observations/v1/linkset.json`;
   fs.writeFileSync(path.join(DIST_DIR, "api", "observations", "v1", "linkset.json"), JSON.stringify(apiLinksetJson, null, 2));
+  fs.writeFileSync(path.join(DIST_DIR, "api", "observations", "v1", "linkset"), serializeLinksetText(apiLinksetJson as any));
   fs.writeFileSync(path.join(DIST_DIR, "api", "observations", "v1", "weblinks.ttl"), generateWeblinksTurtle(apiLinksetJson as any, apiLinksetUri));
   fs.writeFileSync(path.join(DIST_DIR, "api", "observations", "v1", "weblinks.jsonld"), generateWeblinksJsonLd(apiLinksetJson as any, apiLinksetUri));
 
@@ -283,8 +297,10 @@ async function main() {
     if (!fs.existsSync(d90HistoryDir)) {
       fs.mkdirSync(d90HistoryDir, { recursive: true });
     }
+    const d90HistLs = generateHistoryLinkset(series90, releases90, BASE_URL);
     fs.writeFileSync(path.join(d90HistoryDir, "history.html"), renderHistoryPageHtml(series90, releases90, BASE_URL));
-    fs.writeFileSync(path.join(d90HistoryDir, "history.linkset.json"), JSON.stringify(generateHistoryLinkset(series90, releases90, BASE_URL), null, 2));
+    fs.writeFileSync(path.join(d90HistoryDir, "history.linkset.json"), JSON.stringify(d90HistLs, null, 2));
+    fs.writeFileSync(path.join(d90HistoryDir, "history.linkset"), serializeLinksetText(d90HistLs as any));
   }
 
   // 9. Generate Sitemap with ResourceSync rs:ln (Signmap)
@@ -319,7 +335,8 @@ async function main() {
 
   // Catalog URL
   sitemapXml += `  <url>\n    <loc>${BASE_URL}/catalog/</loc>\n`;
-  sitemapXml += `    <rs:ln rel="type" href="https://www.w3.org/TR/vocab-dcat/" />\n`;
+  sitemapXml += `    <rs:ln rel="type" href="http://www.w3.org/ns/dcat#Catalog" />\n`;
+  sitemapXml += `    <rs:ln rel="profile" href="https://www.w3.org/TR/vocab-dcat/" />\n`;
   sitemapXml += `    <rs:ln rel="alternate" href="${BASE_URL}/catalog/dcat.ttl" type="text/turtle" />\n`;
   sitemapXml += `    <rs:ln rel="alternate" href="${BASE_URL}/catalog/dcat.jsonld" type="application/ld+json" />\n`;
   sitemapXml += `  </url>\n`;
@@ -327,23 +344,22 @@ async function main() {
   // Each entity URL (Clean Base PID with linkset; optional rel=type and alternate variants demonstrated on arms-mbon)
   for (const res of RESOURCES) {
     const htmlPath = getEntityHtmlPath(res);
-    const typeSlug = getEntityTypeSlug(res);
-    const nameSlug = getEntityNameSlug(res);
-    sitemapXml += `  <url>\n    <loc>${BASE_URL}/id/${typeSlug}/${nameSlug}</loc>\n`;
+    const idPath = getEntityIdPath(res);
+    sitemapXml += `  <url>\n    <loc>${BASE_URL}${idPath}</loc>\n`;
     if (res.profileId) {
       const prof = getProfileById(res.profileId);
       const profUri = prof ? getProfileUri(prof, BASE_URL) : `${BASE_URL}/id/profile/${res.profileId}`;
       sitemapXml += `    <rs:ln rel="profile" href="${profUri}" />\n`;
     }
-    sitemapXml += `    <rs:ln rel="linkset" href="${BASE_URL}/id/${typeSlug}/${nameSlug}.linkset.json" type="application/linkset+json" />\n`;
+    sitemapXml += `    <rs:ln rel="linkset" href="${BASE_URL}${idPath}.linkset.json" type="application/linkset+json" />\n`;
     
     // Optional showcase: Demonstrating that rel=type and alternate format variants can optionally be declared directly in the sitemap alongside the linkset
     if (res.id === "resource-arms-mbon") {
       sitemapXml += `    <rs:ln rel="type" href="https://schema.org/Dataset" />\n`;
       sitemapXml += `    <rs:ln rel="alternate" href="${BASE_URL}${htmlPath}" type="text/html" />\n`;
-      sitemapXml += `    <rs:ln rel="alternate" href="${BASE_URL}/id/${typeSlug}/${nameSlug}.ttl" type="text/turtle" />\n`;
-      sitemapXml += `    <rs:ln rel="alternate" href="${BASE_URL}/id/${typeSlug}/${nameSlug}.jsonld" type="application/ld+json" />\n`;
-      sitemapXml += `    <rs:ln rel="alternate" href="${BASE_URL}/id/${typeSlug}/${nameSlug}.rdf" type="application/rdf+xml" />\n`;
+      sitemapXml += `    <rs:ln rel="alternate" href="${BASE_URL}${idPath}.ttl" type="text/turtle" />\n`;
+      sitemapXml += `    <rs:ln rel="alternate" href="${BASE_URL}${idPath}.jsonld" type="application/ld+json" />\n`;
+      sitemapXml += `    <rs:ln rel="alternate" href="${BASE_URL}${idPath}.rdf" type="application/rdf+xml" />\n`;
     }
     sitemapXml += `  </url>\n`;
   }
@@ -357,15 +373,14 @@ async function main() {
   // 1. sitemap-datasets.xml
   let sitemapDatasets = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:rs="http://www.openarchives.org/rs/terms/">\n`;
   for (const res of RESOURCES) {
-    const typeSlug = getEntityTypeSlug(res);
-    const nameSlug = getEntityNameSlug(res);
-    sitemapDatasets += `  <url>\n    <loc>${BASE_URL}/id/${typeSlug}/${nameSlug}</loc>\n`;
+    const idPath = getEntityIdPath(res);
+    sitemapDatasets += `  <url>\n    <loc>${BASE_URL}${idPath}</loc>\n`;
     if (res.profileId) {
       const prof = getProfileById(res.profileId);
       const profUri = prof ? getProfileUri(prof, BASE_URL) : `${BASE_URL}/id/profile/${res.profileId}`;
       sitemapDatasets += `    <rs:ln rel="profile" href="${profUri}" />\n`;
     }
-    sitemapDatasets += `    <rs:ln rel="linkset" href="${BASE_URL}/id/${typeSlug}/${nameSlug}.linkset.json" type="application/linkset+json" />\n`;
+    sitemapDatasets += `    <rs:ln rel="linkset" href="${BASE_URL}${idPath}.linkset.json" type="application/linkset+json" />\n`;
     sitemapDatasets += `  </url>\n`;
   }
   sitemapDatasets += `</urlset>\n`;
@@ -387,9 +402,9 @@ async function main() {
   // 3. sitemap-catalog.xml (RT-P07)
   let sitemapCatalog = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:rs="http://www.openarchives.org/rs/terms/">\n`;
   sitemapCatalog += `  <rs:ln rel="self" href="${BASE_URL}/.well-known/api-catalog" />\n`;
-  sitemapCatalog += `  <url>\n    <loc>${BASE_URL}/catalog/</loc>\n    <rs:ln rel="type" href="https://www.w3.org/TR/vocab-dcat/" />\n    <rs:ln rel="alternate" href="${BASE_URL}/catalog/dcat.ttl" type="text/turtle" />\n  </url>\n`;
+  sitemapCatalog += `  <url>\n    <loc>${BASE_URL}/catalog/</loc>\n    <rs:ln rel="type" href="http://www.w3.org/ns/dcat#Catalog" />\n    <rs:ln rel="profile" href="https://www.w3.org/TR/vocab-dcat/" />\n    <rs:ln rel="alternate" href="${BASE_URL}/catalog/dcat.ttl" type="text/turtle" />\n  </url>\n`;
   sitemapCatalog += `  <url>\n    <loc>${BASE_URL}/.well-known/api-catalog</loc>\n    <rs:ln rel="profile" href="https://www.rfc-editor.org/info/rfc9727" />\n  </url>\n`;
-  sitemapCatalog += `  <url>\n    <loc>${BASE_URL}/api/observations/v1</loc>\n    <rs:ln rel="cite-as" href="${BASE_URL}/id/dataset/arms-mbon" />\n    <rs:ln rel="alternate" href="${BASE_URL}/api/observations/v1/sitemap.xml" type="application/xml" />\n  </url>\n`;
+  sitemapCatalog += `  <url>\n    <loc>${BASE_URL}/api/observations/v1</loc>\n    <rs:ln rel="profile" href="https://www.openapis.org/#profile" />\n    <rs:ln rel="cite-as" href="${BASE_URL}/id/dataset/arms-mbon" />\n    <rs:ln rel="alternate" href="${BASE_URL}/api/observations/v1/sitemap.xml" type="application/xml; profile=http://www.sitemaps.org/schemas/sitemap/0.9" />\n  </url>\n`;
   sitemapCatalog += `  <url>\n    <loc>${BASE_URL}/api/observations/v1/docs/</loc>\n    <rs:ln rel="service-desc" href="${BASE_URL}/api/observations/v1/openapi.json" />\n  </url>\n`;
   sitemapCatalog += `</urlset>\n`;
   fs.writeFileSync(path.join(DIST_DIR, "sitemap-catalog.xml"), sitemapCatalog);
@@ -417,6 +432,7 @@ async function main() {
   conegConf += `    "~application/ld\\+json"          jsonld;\n`;
   conegConf += `    "~application/rdf\\+xml"          rdf;\n`;
   conegConf += `    "~application/linkset\\+json"     linkset.json;\n`;
+  conegConf += `    "~application/linkset"            linkset;\n`;
   conegConf += `}\n\n`;
 
   conegConf += `# RT-P04 Local DOI Direct-to-Payload Resolution Map\n`;
@@ -441,13 +457,15 @@ async function main() {
     `    add_header Access-Control-Allow-Origin * always;\n` +
     `    add_header Access-Control-Allow-Methods "GET, POST, OPTIONS, HEAD" always;\n` +
     `    add_header Access-Control-Allow-Headers "Range, DNT, User-Agent, X-Requested-With, If-Modified-Since, Cache-Control, Content-Type, Accept, Link, Authorization" always;\n` +
-    `    add_header Access-Control-Expose-Headers "Link, Content-Type, Location" always;\n`;
+    `    add_header Access-Control-Expose-Headers "Link, Content-Type, Content-Profile, Location" always;\n`;
   let headersConf = `# Dynamically generated RFC 8288 Link headers\n`;
 
   // Headers for root, catalog, and api-catalog
   headersConf += `location = / {\n`;
+  headersConf += `    default_type text/html;\n`;
   headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/.well-known/api-catalog>; rel="api-catalog", <${BASE_URL}/catalog/dcat.ttl>; rel="describedby"; type="text/turtle"' always;\n`;
+  headersConf += `    try_files /index.html =404;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /sitemap-catalog.xml {\n`;
@@ -465,22 +483,27 @@ async function main() {
   headersConf += `location = /.well-known/api-catalog {\n`;
   headersConf += `    default_type application/linkset+json;\n`;
   headersConf += corsHeaders;
-  headersConf += `    add_header Link '<${BASE_URL}/sitemap-catalog.xml>; rel="alternate"; type="application/xml", <${BASE_URL}/api/observations/v1>; rel="item"' always;\n`;
+  headersConf += `    add_header Link '<${BASE_URL}/sitemap-catalog.xml>; rel="alternate"; type="application/xml; profile=http://www.sitemaps.org/schemas/sitemap/0.9", <${BASE_URL}/api/observations/v1>; rel="item"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /catalog/ {\n`;
+  headersConf += `    default_type text/html;\n`;
   headersConf += corsHeaders;
-  headersConf += `    add_header Link '<https://www.w3.org/TR/vocab-dcat/>; rel="type", <${BASE_URL}/catalog/dcat.ttl>; rel="alternate"; type="text/turtle", <${BASE_URL}/catalog/dcat.jsonld>; rel="alternate"; type="application/ld+json"' always;\n`;
+  headersConf += `    add_header Link '<http://www.w3.org/ns/dcat#Catalog>; rel="type", <https://www.w3.org/TR/vocab-dcat/>; rel="profile", <${BASE_URL}/catalog/dcat.ttl>; rel="alternate"; type="text/turtle", <${BASE_URL}/catalog/dcat.jsonld>; rel="alternate"; type="application/ld+json"' always;\n`;
+  headersConf += `    try_files /catalog/index.html =404;\n`;
   headersConf += `}\n\n`;
 
   // Headers for Subsetting API (RT-P05 & RT-P07)
   const apiLinks = [
+    `<https://www.openapis.org/#profile>; rel="profile"`,
+    `<${BASE_URL}/api/observations/v1/status.json>; rel="status"; type="application/json"`,
     `<${BASE_URL}/id/dataset/arms-mbon>; rel="cite-as"`,
     `<${BASE_URL}/api/observations/v1/openapi.json>; rel="service-desc"; type="application/json"`,
     `<${BASE_URL}/api/observations/v1/docs/>; rel="service-doc"; type="text/html"`,
     `<${BASE_URL}/api/observations/v1/meta.ttl>; rel="service-meta"; type="text/turtle"`,
     `<${BASE_URL}/api/observations/v1/linkset.json>; rel="linkset"; type="application/linkset+json"`,
-    `<${BASE_URL}/api/observations/v1/sitemap.xml>; rel="alternate"; type="application/xml"`,
+    `<${BASE_URL}/api/observations/v1/linkset>; rel="linkset"; type="application/linkset"`,
+    `<${BASE_URL}/api/observations/v1/sitemap.xml>; rel="alternate"; type="application/xml; profile=http://www.sitemaps.org/schemas/sitemap/0.9"`,
     `<${BASE_URL}/.well-known/api-catalog>; rel="api-catalog"`,
     `<${BASE_URL}/api/observations/v1>; rel="collection"`
   ];
@@ -488,6 +511,7 @@ async function main() {
   headersConf += `location = /api/observations/v1 {\n`;
   headersConf += `    default_type application/json;\n`;
   headersConf += corsHeaders;
+  headersConf += `    add_header Content-Profile '<https://www.openapis.org/#profile>' always;\n`;
   headersConf += `    add_header Link '${apiLinks.join(", ")}' always;\n`;
   headersConf += `    if ($args = "") {\n`;
   headersConf += `        return 307 $scheme://$http_host/api/observations/v1?marker_gene=18S&limit=20;\n`;
@@ -499,6 +523,18 @@ async function main() {
   headersConf += `    default_type application/linkset+json;\n`;
   headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/api/observations/v1>; rel="describes", <${BASE_URL}/.well-known/api-catalog>; rel="collection"' always;\n`;
+  headersConf += `}\n\n`;
+
+  headersConf += `location = /api/observations/v1/linkset {\n`;
+  headersConf += `    default_type application/linkset;\n`;
+  headersConf += corsHeaders;
+  headersConf += `    add_header Link '<${BASE_URL}/api/observations/v1>; rel="describes", <${BASE_URL}/.well-known/api-catalog>; rel="collection"' always;\n`;
+  headersConf += `}\n\n`;
+
+  headersConf += `location = /api/observations/v1/status.json {\n`;
+  headersConf += `    default_type application/json;\n`;
+  headersConf += corsHeaders;
+  headersConf += `    add_header Link '<${BASE_URL}/api/observations/v1>; rel="service"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /api/observations/v1/weblinks.ttl {\n`;
@@ -517,11 +553,13 @@ async function main() {
   headersConf += `    default_type text/html;\n`;
   headersConf += corsHeaders;
   headersConf += `    add_header Link '<${BASE_URL}/api/observations/v1/openapi.json>; rel="service-desc"; type="application/json", <${BASE_URL}/api/observations/v1>; rel="service"' always;\n`;
+  headersConf += `    try_files /api/observations/v1/docs/index.html =404;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /api/observations/v1/openapi.json {\n`;
   headersConf += `    default_type application/json;\n`;
   headersConf += corsHeaders;
+  headersConf += `    add_header Content-Profile '<https://www.openapis.org/#profile>' always;\n`;
   headersConf += `    add_header Link '<${BASE_URL}/api/observations/v1>; rel="service", <https://www.openapis.org/#profile>; rel="profile"' always;\n`;
   headersConf += `}\n\n`;
 
@@ -563,13 +601,38 @@ async function main() {
       hasPartLinks.push(`<${absUri}>; rel="http://schema.org/hasPart"`);
     }
 
+    const profileLifecycleLinks: string[] = [];
+    if (prof.latestVersionId) {
+      const latestProf = getProfileById(prof.latestVersionId);
+      const latestUri = latestProf ? getProfileUri(latestProf, BASE_URL) : `${BASE_URL}/id/profile/${prof.latestVersionId}`;
+      profileLifecycleLinks.push(`<${latestUri}>; rel="latest-version"`);
+      profileLifecycleLinks.push(`<${profileUri}/history.linkset.json>; rel="version-history"; type="application/linkset+json"`);
+    }
+    if (prof.abstractProfileId) {
+      const absProf = getProfileById(prof.abstractProfileId);
+      const absUri = absProf ? getProfileUri(absProf, BASE_URL) : `${BASE_URL}/id/profile/${prof.abstractProfileId}`;
+      profileLifecycleLinks.push(`<${absUri}/history.linkset.json>; rel="version-history"; type="application/linkset+json"`);
+      if (prof.predecessorVersionId) {
+        const predProf = getProfileById(prof.predecessorVersionId);
+        const predUri = predProf ? getProfileUri(predProf, BASE_URL) : `${BASE_URL}/id/profile/${prof.predecessorVersionId}`;
+        profileLifecycleLinks.push(`<${predUri}>; rel="predecessor-version"`);
+      }
+      if (prof.successorVersionId) {
+        const succProf = getProfileById(prof.successorVersionId);
+        const succUri = succProf ? getProfileUri(succProf, BASE_URL) : `${BASE_URL}/id/profile/${prof.successorVersionId}`;
+        profileLifecycleLinks.push(`<${succUri}>; rel="successor-version"`);
+      }
+    }
+
     const profileHtmlLinks = [
       `<${profileUri}>; rel="self"`,
       `<http://www.w3.org/ns/dx/prof/Profile>; rel="type"`,
       `<${profileUri}.ttl>; rel="describedby"; type="text/turtle"`,
       `<${profileUri}.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+      `<${profileUri}.linkset>; rel="linkset"; type="application/linkset"`,
       `<${BASE_URL}/id/profiles>; rel="collection"`,
-      ...hasPartLinks
+      ...hasPartLinks,
+      ...profileLifecycleLinks
     ];
 
     headersConf += `location = /id/profile/${prof.id}.html {\n`;
@@ -581,22 +644,33 @@ async function main() {
       `<${profileUri}>; rel="self"`,
       `<http://www.w3.org/ns/dx/prof/Profile>; rel="type"`,
       `<${profileUri}.linkset.json>; rel="linkset"; type="application/linkset+json"`,
-      ...hasPartLinks
+      `<${profileUri}.linkset>; rel="linkset"; type="application/linkset"`,
+      ...hasPartLinks,
+      ...profileLifecycleLinks
     ];
 
     headersConf += `location = /id/profile/${prof.id}.ttl {\n`;
     headersConf += corsHeaders;
+    headersConf += `    add_header Content-Profile '<http://www.w3.org/ns/dx/prof/>' always;\n`;
     headersConf += `    add_header Link '${profileRdfLinks.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
     headersConf += `location = /id/profile/${prof.id}.jsonld {\n`;
     headersConf += corsHeaders;
+    headersConf += `    add_header Content-Profile '<http://www.w3.org/ns/dx/prof/>' always;\n`;
     headersConf += `    add_header Link '${profileRdfLinks.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
     headersConf += `location = /id/profile/${prof.id}.linkset.json {\n`;
     headersConf += `    types { application/linkset+json json; }\n`;
     headersConf += `    default_type application/linkset+json;\n`;
+    headersConf += corsHeaders;
+    headersConf += `    add_header Link '<${profileUri}>; rel="describes"' always;\n`;
+    headersConf += `}\n\n`;
+
+    headersConf += `location = /id/profile/${prof.id}.linkset {\n`;
+    headersConf += `    types { application/linkset linkset; }\n`;
+    headersConf += `    default_type application/linkset;\n`;
     headersConf += corsHeaders;
     headersConf += `    add_header Link '<${profileUri}>; rel="describes"' always;\n`;
     headersConf += `}\n\n`;
@@ -610,17 +684,26 @@ async function main() {
 
       headersConf += `location = ${nestedPrefix}.ttl {\n`;
       headersConf += corsHeaders;
+      headersConf += `    add_header Content-Profile '<http://www.w3.org/ns/dx/prof/>' always;\n`;
       headersConf += `    add_header Link '${profileRdfLinks.join(", ")}' always;\n`;
       headersConf += `}\n\n`;
 
       headersConf += `location = ${nestedPrefix}.jsonld {\n`;
       headersConf += corsHeaders;
+      headersConf += `    add_header Content-Profile '<http://www.w3.org/ns/dx/prof/>' always;\n`;
       headersConf += `    add_header Link '${profileRdfLinks.join(", ")}' always;\n`;
       headersConf += `}\n\n`;
 
       headersConf += `location = ${nestedPrefix}.linkset.json {\n`;
       headersConf += `    types { application/linkset+json json; }\n`;
       headersConf += `    default_type application/linkset+json;\n`;
+      headersConf += corsHeaders;
+      headersConf += `    add_header Link '<${profileUri}>; rel="describes"' always;\n`;
+      headersConf += `}\n\n`;
+
+      headersConf += `location = ${nestedPrefix}.linkset {\n`;
+      headersConf += `    types { application/linkset linkset; }\n`;
+      headersConf += `    default_type application/linkset;\n`;
       headersConf += corsHeaders;
       headersConf += `    add_header Link '<${profileUri}>; rel="describes"' always;\n`;
       headersConf += `}\n\n`;
@@ -639,6 +722,9 @@ async function main() {
       : undefined;
     const prof = res.profileId ? getProfileById(res.profileId) : undefined;
     const profileUri = prof ? getProfileUri(prof, BASE_URL) : (res.profileId ? `${BASE_URL}/id/profile/${res.profileId}` : undefined);
+    const mProf = res.metadataProfileId ? getProfileById(res.metadataProfileId) : undefined;
+    const metadataProfileUri = mProf ? getProfileUri(mProf, BASE_URL) : (res.metadataProfileId ? `${BASE_URL}/id/profile/${res.metadataProfileId}` : undefined);
+    const ttlContentProfile = metadataProfileUri || profileUri;
     const typeUri = res.type === "Dataset" ? "https://schema.org/Dataset" : `https://schema.org/${res.type}`;
 
     const profileHeaders = profileUri ? [`<${profileUri}>; rel="profile"`] : [];
@@ -679,6 +765,7 @@ async function main() {
       ...lifecycleHeaders,
       `<${BASE_URL}${idPath}.ttl>; rel="describedby"; type="text/turtle"`,
       `<${BASE_URL}${idPath}.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+      `<${BASE_URL}${idPath}.linkset>; rel="linkset"; type="application/linkset"`,
       `<${BASE_URL}/catalog/>; rel="collection"`
     ];
 
@@ -701,21 +788,31 @@ async function main() {
       ...profileHeaders,
       typeHeader,
       ...lifecycleHeaders,
-      `<${BASE_URL}${idPath}.linkset.json>; rel="linkset"; type="application/linkset+json"`
+      `<${BASE_URL}${idPath}.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+      `<${BASE_URL}${idPath}.linkset>; rel="linkset"; type="application/linkset"`
     ];
 
     headersConf += `location = /id/${typeSlug}/${nameSlug}.ttl {\n`;
     headersConf += corsHeaders;
+    if (ttlContentProfile) {
+      headersConf += `    add_header Content-Profile '<${ttlContentProfile}>' always;\n`;
+    }
     headersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
     headersConf += `location = /id/${typeSlug}/${nameSlug}.jsonld {\n`;
     headersConf += corsHeaders;
+    if (profileUri) {
+      headersConf += `    add_header Content-Profile '<${profileUri}>' always;\n`;
+    }
     headersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
     headersConf += `location = /id/${typeSlug}/${nameSlug}.rdf {\n`;
     headersConf += corsHeaders;
+    if (profileUri) {
+      headersConf += `    add_header Content-Profile '<${profileUri}>' always;\n`;
+    }
     headersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
@@ -725,16 +822,25 @@ async function main() {
 
       headersConf += `location = ${nestedPrefix}.ttl {\n`;
       headersConf += corsHeaders;
+      if (ttlContentProfile) {
+        headersConf += `    add_header Content-Profile '<${ttlContentProfile}>' always;\n`;
+      }
       headersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
       headersConf += `}\n\n`;
 
       headersConf += `location = ${nestedPrefix}.jsonld {\n`;
       headersConf += corsHeaders;
+      if (profileUri) {
+        headersConf += `    add_header Content-Profile '<${profileUri}>' always;\n`;
+      }
       headersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
       headersConf += `}\n\n`;
 
       headersConf += `location = ${nestedPrefix}.rdf {\n`;
       headersConf += corsHeaders;
+      if (profileUri) {
+        headersConf += `    add_header Content-Profile '<${profileUri}>' always;\n`;
+      }
       headersConf += `    add_header Link '${rdfLinks.join(", ")}' always;\n`;
       headersConf += `}\n\n`;
 
@@ -744,9 +850,16 @@ async function main() {
       headersConf += corsHeaders;
       headersConf += `    add_header Link '<${entityPid}>; rel="describes"' always;\n`;
       headersConf += `}\n\n`;
+
+      headersConf += `location = ${nestedPrefix}.linkset {\n`;
+      headersConf += `    types { application/linkset linkset; }\n`;
+      headersConf += `    default_type application/linkset;\n`;
+      headersConf += corsHeaders;
+      headersConf += `    add_header Link '<${entityPid}>; rel="describes"' always;\n`;
+      headersConf += `}\n\n`;
     }
 
-    // 3. Headers for Linkset (.linkset.json)
+    // 3. Headers for Linkset (.linkset.json and .linkset)
     const splitItemHeaders = (res.id === "resource-arms-mbon")
       ? [
           `<${BASE_URL}/id/${typeSlug}/${nameSlug}.conneg.linkset.json>; rel="item"`,
@@ -767,6 +880,13 @@ async function main() {
     headersConf += `    add_header Link '${linksetHeaders.join(", ")}' always;\n`;
     headersConf += `}\n\n`;
 
+    headersConf += `location = /id/${typeSlug}/${nameSlug}.linkset {\n`;
+    headersConf += `    types { application/linkset linkset; }\n`;
+    headersConf += `    default_type application/linkset;\n`;
+    headersConf += corsHeaders;
+    headersConf += `    add_header Link '${linksetHeaders.join(", ")}' always;\n`;
+    headersConf += `}\n\n`;
+
     // 4. Headers for RT-P08 Child Split Linksets (arms-mbon showcase)
     if (res.id === "resource-arms-mbon") {
       const masterLinksetUri = `${BASE_URL}/id/${typeSlug}/${nameSlug}.linkset.json`;
@@ -774,6 +894,13 @@ async function main() {
         headersConf += `location = /id/${typeSlug}/${nameSlug}.${splitKind}.linkset.json {\n`;
         headersConf += `    types { application/linkset+json json; }\n`;
         headersConf += `    default_type application/linkset+json;\n`;
+        headersConf += corsHeaders;
+        headersConf += `    add_header Link '<${entityPid}>; rel="describes", <${masterLinksetUri}>; rel="collection"' always;\n`;
+        headersConf += `}\n\n`;
+
+        headersConf += `location = /id/${typeSlug}/${nameSlug}.${splitKind}.linkset {\n`;
+        headersConf += `    types { application/linkset linkset; }\n`;
+        headersConf += `    default_type application/linkset;\n`;
         headersConf += corsHeaders;
         headersConf += `    add_header Link '<${entityPid}>; rel="describes", <${masterLinksetUri}>; rel="collection"' always;\n`;
         headersConf += `}\n\n`;
@@ -786,37 +913,58 @@ async function main() {
   headersConf += `    types { application/linkset+json json; }\n`;
   headersConf += `    default_type application/linkset+json;\n`;
   headersConf += corsHeaders;
-  headersConf += `    add_header Link '<${BASE_URL}/id/dataset/dataset-90>; rel="describes"' always;\n`;
+  headersConf += `    add_header Link '<${BASE_URL}/id/dataset/dataset-90>; rel="describes", <https://www.rfc-editor.org/info/rfc9264>; rel="profile"' always;\n`;
+  headersConf += `}\n\n`;
+
+  headersConf += `location = /id/dataset/dataset-90/history.linkset {\n`;
+  headersConf += `    types { application/linkset linkset; }\n`;
+  headersConf += `    default_type application/linkset;\n`;
+  headersConf += corsHeaders;
+  headersConf += `    add_header Link '<${BASE_URL}/id/dataset/dataset-90>; rel="describes", <https://www.rfc-editor.org/info/rfc9264>; rel="profile"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /id/dataset/dataset-90/history.html {\n`;
   headersConf += corsHeaders;
-  headersConf += `    add_header Link '<${BASE_URL}/id/dataset/dataset-90>; rel="describes", <${BASE_URL}/id/dataset/dataset-90/history.linkset.json>; rel="linkset"; type="application/linkset+json"' always;\n`;
+  headersConf += `    add_header Link '<${BASE_URL}/id/dataset/dataset-90>; rel="describes", <${BASE_URL}/id/dataset/dataset-90/history.linkset.json>; rel="linkset"; type="application/linkset+json", <${BASE_URL}/id/dataset/dataset-90/history.linkset>; rel="linkset"; type="application/linkset"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /id/profile/ro-crate-package-profile/history.linkset.json {\n`;
   headersConf += `    types { application/linkset+json json; }\n`;
   headersConf += `    default_type application/linkset+json;\n`;
   headersConf += corsHeaders;
-  headersConf += `    add_header Link '<${BASE_URL}/id/profile/ro-crate-package-profile>; rel="describes"' always;\n`;
+  headersConf += `    add_header Link '<${BASE_URL}/id/profile/ro-crate-package-profile>; rel="describes", <https://www.rfc-editor.org/info/rfc9264>; rel="profile"' always;\n`;
+  headersConf += `}\n\n`;
+
+  headersConf += `location = /id/profile/ro-crate-package-profile/history.linkset {\n`;
+  headersConf += `    types { application/linkset linkset; }\n`;
+  headersConf += `    default_type application/linkset;\n`;
+  headersConf += corsHeaders;
+  headersConf += `    add_header Link '<${BASE_URL}/id/profile/ro-crate-package-profile>; rel="describes", <https://www.rfc-editor.org/info/rfc9264>; rel="profile"' always;\n`;
   headersConf += `}\n\n`;
 
   headersConf += `location = /id/profile/dcat-dataset-profile/history.linkset.json {\n`;
   headersConf += `    types { application/linkset+json json; }\n`;
   headersConf += `    default_type application/linkset+json;\n`;
   headersConf += corsHeaders;
-  headersConf += `    add_header Link '<${BASE_URL}/id/profile/dcat-dataset-profile>; rel="describes"' always;\n`;
+  headersConf += `    add_header Link '<${BASE_URL}/id/profile/dcat-dataset-profile>; rel="describes", <https://www.rfc-editor.org/info/rfc9264>; rel="profile"' always;\n`;
+  headersConf += `}\n\n`;
+
+  headersConf += `location = /id/profile/dcat-dataset-profile/history.linkset {\n`;
+  headersConf += `    types { application/linkset linkset; }\n`;
+  headersConf += `    default_type application/linkset;\n`;
+  headersConf += corsHeaders;
+  headersConf += `    add_header Link '<${BASE_URL}/id/profile/dcat-dataset-profile>; rel="describes", <https://www.rfc-editor.org/info/rfc9264>; rel="profile"' always;\n`;
   headersConf += `}\n\n`;
 
   // Headers for RT-P04 Direct Data Payloads (No Landing Page Solution)
   const armsZipLinks = [
     `<${BASE_URL}/doi/10.14284/578>; rel="cite-as"`,
-    `<${BASE_URL}/id/dataset/arms-mbon>; rel="cite-as"`,
     `<${BASE_URL}/id/profile/marine-genomic-dataset-profile>; rel="profile"`,
     `<${BASE_URL}/id/profile/ro-crate-package-profile>; rel="profile"`,
     `<${BASE_URL}/id/dataset/arms-mbon.ttl>; rel="describedby"; type="text/turtle"`,
     `<${BASE_URL}/id/dataset/arms-mbon.html>; rel="describedby"; type="text/html"`,
-    `<${BASE_URL}/id/dataset/arms-mbon.linkset.json>; rel="linkset"; type="application/linkset+json"`
+    `<${BASE_URL}/id/dataset/arms-mbon.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+    `<${BASE_URL}/id/dataset/arms-mbon.linkset>; rel="linkset"; type="application/linkset"`
   ];
   headersConf += `location = /data/arms-mbon-rocrate.zip {\n`;
   headersConf += corsHeaders;
@@ -825,11 +973,11 @@ async function main() {
 
   const armsCsvLinks = [
     `<${BASE_URL}/doi/10.14284/578>; rel="cite-as"`,
-    `<${BASE_URL}/id/dataset/arms-mbon>; rel="cite-as"`,
     `<${BASE_URL}/id/profile/marine-genomic-dataset-profile>; rel="profile"`,
     `<${BASE_URL}/id/dataset/arms-mbon.ttl>; rel="describedby"; type="text/turtle"`,
     `<${BASE_URL}/id/dataset/arms-mbon.html>; rel="describedby"; type="text/html"`,
-    `<${BASE_URL}/id/dataset/arms-mbon.linkset.json>; rel="linkset"; type="application/linkset+json"`
+    `<${BASE_URL}/id/dataset/arms-mbon.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+    `<${BASE_URL}/id/dataset/arms-mbon.linkset>; rel="linkset"; type="application/linkset"`
   ];
   headersConf += `location = /data/arms-mbon-18s.csv {\n`;
   headersConf += corsHeaders;
@@ -838,11 +986,11 @@ async function main() {
 
   const arms2018CsvLinks = [
     `<${BASE_URL}/doi/10.14284/412>; rel="cite-as"`,
-    `<${BASE_URL}/id/dataset/arms-2018>; rel="cite-as"`,
     `<${BASE_URL}/id/profile/marine-ecological-baseline-profile>; rel="profile"`,
     `<${BASE_URL}/id/dataset/arms-2018.ttl>; rel="describedby"; type="text/turtle"`,
     `<${BASE_URL}/id/dataset/arms-2018.html>; rel="describedby"; type="text/html"`,
-    `<${BASE_URL}/id/dataset/arms-2018.linkset.json>; rel="linkset"; type="application/linkset+json"`
+    `<${BASE_URL}/id/dataset/arms-2018.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+    `<${BASE_URL}/id/dataset/arms-2018.linkset>; rel="linkset"; type="application/linkset"`
   ];
   headersConf += `location = /data/arms-2018-samples.csv {\n`;
   headersConf += corsHeaders;
@@ -851,11 +999,11 @@ async function main() {
 
   const paperPdfLinks = [
     `<${BASE_URL}/doi/10.3897/biss.6.94630>; rel="cite-as"`,
-    `<${BASE_URL}/id/publication/ro-crate-paper>; rel="cite-as"`,
     `<${BASE_URL}/id/publication/ro-crate-paper.ttl>; rel="describedby"; type="text/turtle"`,
     `<${BASE_URL}/id/publication/ro-crate-paper.jsonld>; rel="describedby"; type="application/ld+json"`,
     `<${BASE_URL}/id/publication/ro-crate-paper.html>; rel="describedby"; type="text/html"`,
-    `<${BASE_URL}/id/publication/ro-crate-paper.linkset.json>; rel="linkset"; type="application/linkset+json"`
+    `<${BASE_URL}/id/publication/ro-crate-paper.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+    `<${BASE_URL}/id/publication/ro-crate-paper.linkset>; rel="linkset"; type="application/linkset"`
   ];
   headersConf += `location = /data/ro-crate-paper.pdf {\n`;
   headersConf += corsHeaders;
@@ -867,7 +1015,8 @@ async function main() {
     `<${BASE_URL}/id/profile/marine-buoy-telemetry-profile>; rel="profile"`,
     `<${BASE_URL}/id/dataset/north-sea-sensors.ttl>; rel="describedby"; type="text/turtle"`,
     `<${BASE_URL}/id/dataset/north-sea-sensors.html>; rel="describedby"; type="text/html"`,
-    `<${BASE_URL}/id/dataset/north-sea-sensors.linkset.json>; rel="linkset"; type="application/linkset+json"`
+    `<${BASE_URL}/id/dataset/north-sea-sensors.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+    `<${BASE_URL}/id/dataset/north-sea-sensors.linkset>; rel="linkset"; type="application/linkset"`
   ];
   headersConf += `location = /data/north-sea-sensors-latest.csv {\n`;
   headersConf += corsHeaders;
@@ -877,10 +1026,10 @@ async function main() {
   // Headers for Dataset 90 CSV Payloads (RT-P09 / Behavior A)
   const d90v1Links = [
     `<${BASE_URL}/doi/10.14284/90.v1.0>; rel="cite-as"`,
-    `<${BASE_URL}/id/dataset/dataset-90/v1.0>; rel="cite-as"`,
     `<${BASE_URL}/id/dataset/dataset-90/v1.0.ttl>; rel="describedby"; type="text/turtle"`,
     `<${BASE_URL}/id/dataset/dataset-90/v1.0.html>; rel="describedby"; type="text/html"`,
-    `<${BASE_URL}/id/dataset/dataset-90/v1.0.linkset.json>; rel="linkset"; type="application/linkset+json"`
+    `<${BASE_URL}/id/dataset/dataset-90/v1.0.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+    `<${BASE_URL}/id/dataset/dataset-90/v1.0.linkset>; rel="linkset"; type="application/linkset"`
   ];
   headersConf += `location = /data/dataset-90-v1.0.csv {\n`;
   headersConf += corsHeaders;
@@ -889,10 +1038,10 @@ async function main() {
 
   const d90v2Links = [
     `<${BASE_URL}/doi/10.14284/90.v2.0>; rel="cite-as"`,
-    `<${BASE_URL}/id/dataset/dataset-90/v2.0>; rel="cite-as"`,
     `<${BASE_URL}/id/dataset/dataset-90/v2.0.ttl>; rel="describedby"; type="text/turtle"`,
     `<${BASE_URL}/id/dataset/dataset-90/v2.0.html>; rel="describedby"; type="text/html"`,
-    `<${BASE_URL}/id/dataset/dataset-90/v2.0.linkset.json>; rel="linkset"; type="application/linkset+json"`
+    `<${BASE_URL}/id/dataset/dataset-90/v2.0.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+    `<${BASE_URL}/id/dataset/dataset-90/v2.0.linkset>; rel="linkset"; type="application/linkset"`
   ];
   headersConf += `location = /data/dataset-90-v2.0.csv {\n`;
   headersConf += corsHeaders;
@@ -902,10 +1051,10 @@ async function main() {
   // Behavior A: dataset-90-v2.1.csv is ALSO the authoritative target of Series DOI 10.14284/90
   const d90v21Links = [
     `<${BASE_URL}/doi/10.14284/90.v2.1>; rel="cite-as"`,
-    `<${BASE_URL}/id/dataset/dataset-90/v2.1>; rel="cite-as"`,
     `<${BASE_URL}/id/dataset/dataset-90/v2.1.ttl>; rel="describedby"; type="text/turtle"`,
     `<${BASE_URL}/id/dataset/dataset-90/v2.1.html>; rel="describedby"; type="text/html"`,
-    `<${BASE_URL}/id/dataset/dataset-90/v2.1.linkset.json>; rel="linkset"; type="application/linkset+json"`
+    `<${BASE_URL}/id/dataset/dataset-90/v2.1.linkset.json>; rel="linkset"; type="application/linkset+json"`,
+    `<${BASE_URL}/id/dataset/dataset-90/v2.1.linkset>; rel="linkset"; type="application/linkset"`
   ];
   headersConf += `location = /data/dataset-90-v2.1.csv {\n`;
   headersConf += corsHeaders;

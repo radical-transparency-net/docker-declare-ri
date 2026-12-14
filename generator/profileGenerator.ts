@@ -33,9 +33,9 @@ export function generateProfileLinkset(profile: Profile, baseUrl: string) {
       { href: `${profileUri}.jsonld`, type: "application/ld+json" }
     ],
     alternate: [
-      { href: `${profileUri}.ttl`, type: "text/turtle; charset=utf-8" },
-      { href: `${profileUri}.jsonld`, type: "application/ld+json" },
-      { href: `${profileUri}.html`, type: "text/html; charset=utf-8" }
+      { href: `${profileUri}.ttl`, type: "text/turtle; charset=utf-8", language: "en", profile: "http://www.w3.org/ns/dx/prof/" },
+      { href: `${profileUri}.jsonld`, type: "application/ld+json", language: "en", profile: "http://www.w3.org/ns/dx/prof/" },
+      { href: `${profileUri}.html`, type: "text/html; charset=utf-8", language: "en" }
     ]
   };
 
@@ -97,6 +97,7 @@ export function generateProfileHistoryLinkset(profile: Profile, versions: Profil
     linkset: [
       {
         anchor: historyUri,
+        profile: [{ href: "https://www.rfc-editor.org/info/rfc9264" }],
         describes: [{ href: profileUri }],
         item: versions.map(v => ({
           href: getProfileUri(v, baseUrl),

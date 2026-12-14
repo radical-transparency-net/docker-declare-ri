@@ -19,6 +19,7 @@ describe("Static Generator Output & Nginx Conneg Configuration", () => {
       expect(fs.existsSync(path.join(baseDir, `${nameSlug}.jsonld`))).toBe(true);
       expect(fs.existsSync(path.join(baseDir, `${nameSlug}.rdf`))).toBe(true);
       expect(fs.existsSync(path.join(baseDir, `${nameSlug}.linkset.json`))).toBe(true);
+      expect(fs.existsSync(path.join(baseDir, `${nameSlug}.linkset`))).toBe(true);
     }
   });
 
@@ -31,6 +32,7 @@ describe("Static Generator Output & Nginx Conneg Configuration", () => {
       expect(fs.existsSync(path.join(baseDir, `${prof.id}.ttl`))).toBe(true);
       expect(fs.existsSync(path.join(baseDir, `${prof.id}.jsonld`))).toBe(true);
       expect(fs.existsSync(path.join(baseDir, `${prof.id}.linkset.json`))).toBe(true);
+      expect(fs.existsSync(path.join(baseDir, `${prof.id}.linkset`))).toBe(true);
     }
   });
 
@@ -46,6 +48,8 @@ describe("Static Generator Output & Nginx Conneg Configuration", () => {
     expect(conegContent).toContain('"~application/ld\\+json"          jsonld;');
     expect(conegContent).toContain('"~application/rdf\\+xml"          rdf;');
     expect(conegContent).toContain('"~application/linkset\\+json"     linkset.json;');
+    expect(conegContent).toContain('"~application/linkset"            linkset;');
+    expect(conegContent.indexOf('linkset.json;')).toBeLessThan(conegContent.indexOf('"~application/linkset"'));
   });
 
   it("generates valid nginx-headers.conf with RFC 8288 Link headers for /id/ paths", () => {
@@ -82,21 +86,36 @@ describe("Static Generator Output & Nginx Conneg Configuration", () => {
     expect(genomicTtlBlock).not.toContain('<http://www.w3.org/ns/dx/prof/Profile>; rel="profile"');
     expect(genomicTtlBlock).not.toContain('rfc6906');
 
-    // Versioned profile endpoints must have location blocks, rel="type" to prof:Profile, and hasPart to abstract profile
+    // Versioned profile endpoints must have location blocks, rel="type" to prof:Profile, hasPart to abstract profile, lifecycle links, and Content-Profile
     expect(headersContent).toContain("location = /id/profile/dcat-dataset-profile/3.0.0.ttl");
     const dcatTtlBlock = headersContent.substring(
       headersContent.indexOf("location = /id/profile/dcat-dataset-profile/3.0.0.ttl"),
-      headersContent.indexOf("}", headersContent.indexOf("location = /id/profile/dcat-dataset-profile/3.0.0.ttl"))
+      headersContent.indexOf("\n}", headersContent.indexOf("location = /id/profile/dcat-dataset-profile/3.0.0.ttl"))
     );
     expect(dcatTtlBlock).toContain('<http://www.w3.org/ns/dx/prof/Profile>; rel="type"');
     expect(dcatTtlBlock).toContain('<http://localhost:8080/id/profile/dcat-dataset-profile>; rel="http://schema.org/hasPart"');
+    expect(dcatTtlBlock).toContain('<http://localhost:8080/id/profile/dcat-dataset-profile/2.0.0>; rel="predecessor-version"');
+    expect(dcatTtlBlock).toContain('<http://localhost:8080/id/profile/dcat-dataset-profile/history.linkset.json>; rel="version-history"; type="application/linkset+json"');
+    expect(dcatTtlBlock).toContain("add_header Content-Profile '<http://www.w3.org/ns/dx/prof/>' always;");
 
-    // Entity representations must emit rel="self" back to conceptual PID (RT-P03)
+    // Entity representations must emit rel="self" back to conceptual PID (RT-P03) and Content-Profile
     const armsTtlBlock = headersContent.substring(
       headersContent.indexOf("location = /id/dataset/arms-mbon.ttl"),
-      headersContent.indexOf("}", headersContent.indexOf("location = /id/dataset/arms-mbon.ttl"))
+      headersContent.indexOf("\n}", headersContent.indexOf("location = /id/dataset/arms-mbon.ttl"))
     );
     expect(armsTtlBlock).toContain('<http://localhost:8080/id/dataset/arms-mbon>; rel="self"');
+    expect(armsTtlBlock).toContain("add_header Content-Profile '<http://localhost:8080/id/profile/marine-genomic-dataset-profile>' always;");
+    expect(armsTtlBlock).toContain('<http://localhost:8080/id/dataset/arms-mbon.linkset>; rel="linkset"; type="application/linkset"');
+
+    const v21TtlStart = headersContent.indexOf("location = /id/dataset/dataset-90/v2.1.ttl");
+    const v21TtlBlock = headersContent.substring(v21TtlStart, headersContent.indexOf("\n}", v21TtlStart));
+    expect(v21TtlBlock).toContain("add_header Content-Profile '<http://localhost:8080/id/profile/ro-crate-package-profile/1.1.0>' always;");
+
+    const catalogStart = headersContent.indexOf("location = /catalog/");
+    const catalogBlock = headersContent.substring(catalogStart, headersContent.indexOf("\n}", catalogStart));
+    expect(catalogBlock).toContain("try_files /catalog/index.html =404;");
+    expect(catalogBlock).toContain('<http://www.w3.org/ns/dcat#Catalog>; rel="type"');
+    expect(catalogBlock).toContain('<https://www.w3.org/TR/vocab-dcat/>; rel="profile"');
 
     // Sensor latest CSV must reference valid marine-buoy-telemetry-profile, NOT non-existent sensor-telemetry-profile
     expect(headersContent).toContain("location = /data/north-sea-sensors-latest.csv");
@@ -122,18 +141,25 @@ describe("Static Generator Output & Nginx Conneg Configuration", () => {
     expect(catalog.linkset[1].profile[0].href).toBe("https://www.openapis.org/#profile");
   });
 
-  it("generates valid RT-P05 API Linkset for marineinfo-api at /api/observations/v1/linkset.json", () => {
+  it("generates valid RT-P05 API Linkset and status endpoint at /api/observations/v1/", () => {
     const apiLinksetPath = path.join(distDir, "api", "observations", "v1", "linkset.json");
+    const apiLinksetTextPath = path.join(distDir, "api", "observations", "v1", "linkset");
+    const apiStatusPath = path.join(distDir, "api", "observations", "v1", "status.json");
     expect(fs.existsSync(apiLinksetPath)).toBe(true);
+    expect(fs.existsSync(apiLinksetTextPath)).toBe(true);
+    expect(fs.existsSync(apiStatusPath)).toBe(true);
 
     const apiLinkset = JSON.parse(fs.readFileSync(apiLinksetPath, "utf-8"));
     expect(apiLinkset.linkset).toBeDefined();
     expect(apiLinkset.linkset[0].anchor).toBe("http://localhost:8080/api/observations/v1");
+    expect(apiLinkset.linkset[0].profile[0].href).toBe("https://www.openapis.org/#profile");
+    expect(apiLinkset.linkset[0].status[0].href).toBe("http://localhost:8080/api/observations/v1/status.json");
     expect(apiLinkset.linkset[0]["cite-as"][0].href).toBe("http://localhost:8080/id/dataset/arms-mbon");
     expect(apiLinkset.linkset[0]["api-catalog"][0].href).toBe("http://localhost:8080/.well-known/api-catalog");
     expect(apiLinkset.linkset[0]["service-desc"][0].href).toBe("http://localhost:8080/api/observations/v1/openapi.json");
     expect(apiLinkset.linkset[0]["service-doc"][0].href).toBe("http://localhost:8080/api/observations/v1/docs/");
     expect(apiLinkset.linkset[0]["service-meta"][0].href).toBe("http://localhost:8080/api/observations/v1/meta.ttl");
+    expect(apiLinkset.linkset[0].alternate[0].type).toBe("application/xml; profile=http://www.sitemaps.org/schemas/sitemap/0.9");
   });
 
   it("confirms legacy top-level API paths are removed", () => {
@@ -160,6 +186,13 @@ describe("Static Generator Output & Nginx Conneg Configuration", () => {
     expect(sitemapContent).toContain('rel="profile" href="http://localhost:8080/id/profile/marine-ecological-baseline-profile"');
 
     expect(sitemapContent).toContain("<loc>http://localhost:8080/id/profiles</loc>");
+    expect(sitemapContent).toContain("<loc>http://localhost:8080/id/dataset/dataset-90/v2.1</loc>");
+    expect(sitemapContent).toContain('<rs:ln rel="type" href="http://www.w3.org/ns/dcat#Catalog" />');
+    expect(sitemapContent).toContain('<rs:ln rel="profile" href="https://www.w3.org/TR/vocab-dcat/" />');
+
+    const catalogHtml = fs.readFileSync(path.join(distDir, "catalog", "index.html"), "utf-8");
+    expect(catalogHtml).toContain('<link rel="type" href="http://www.w3.org/ns/dcat#Catalog">');
+    expect(catalogHtml).toContain('<link rel="profile" href="https://www.w3.org/TR/vocab-dcat/">');
 
     // No xhtml namespace or elements, no invalid dcat-catalog rel
     expect(sitemapContent).not.toContain("xmlns:xhtml");
@@ -192,7 +225,12 @@ describe("Static Generator Output & Nginx Conneg Configuration", () => {
 
     const catalogXml = fs.readFileSync(sitemapCatalogPath, "utf-8");
     expect(catalogXml).toContain('<rs:ln rel="self" href="http://localhost:8080/.well-known/api-catalog" />');
-    expect(catalogXml).toContain('<rs:ln rel="alternate" href="http://localhost:8080/api/observations/v1/sitemap.xml" type="application/xml" />');
+    expect(catalogXml).toContain('<rs:ln rel="type" href="http://www.w3.org/ns/dcat#Catalog" />');
+    expect(catalogXml).toContain('<rs:ln rel="profile" href="https://www.openapis.org/#profile" />');
+    expect(catalogXml).toContain('<rs:ln rel="alternate" href="http://localhost:8080/api/observations/v1/sitemap.xml" type="application/xml; profile=http://www.sitemaps.org/schemas/sitemap/0.9" />');
+
+    const datasetsXml = fs.readFileSync(sitemapDatasetsPath, "utf-8");
+    expect(datasetsXml).toContain("<loc>http://localhost:8080/id/dataset/dataset-90/v2.1</loc>");
 
     const robotsTxt = fs.readFileSync(robotsPath, "utf-8");
     expect(robotsTxt).toContain("Sitemap: http://localhost:8080/sitemap-index.xml");
@@ -311,10 +349,19 @@ describe("Static Generator Output & Nginx Conneg Configuration", () => {
     expect(headersConf).toContain('<http://localhost:8080/id/publication/ro-crate-paper.linkset.json>; rel="linkset"; type="application/linkset+json"');
   });
 
-  it("anchors dataset payloads back to local DOI in cite-as header", () => {
+  it("anchors dataset payloads back to a single canonical local DOI in cite-as header", () => {
     const headersConf = fs.readFileSync(path.join(distDir, "nginx-headers.conf"), "utf-8");
     expect(headersConf).toContain('<http://localhost:8080/doi/10.14284/578>; rel="cite-as"');
     expect(headersConf).toContain('<http://localhost:8080/doi/10.14284/412>; rel="cite-as"');
+
+    const armsCsvStart = headersConf.indexOf("location = /data/arms-mbon-18s.csv");
+    const armsCsvBlock = headersConf.substring(armsCsvStart, headersConf.indexOf("\n}", armsCsvStart));
+    expect(armsCsvBlock.match(/rel="cite-as"/g)?.length).toBe(1);
+    expect(armsCsvBlock).toContain('<http://localhost:8080/doi/10.14284/578>; rel="cite-as"');
+
+    const pdfStart = headersConf.indexOf("location = /data/ro-crate-paper.pdf");
+    const pdfBlock = headersConf.substring(pdfStart, headersConf.indexOf("\n}", pdfStart));
+    expect(pdfBlock.match(/rel="cite-as"/g)?.length).toBe(1);
   });
 
   // RT-P09 Integration Tests
@@ -330,9 +377,13 @@ describe("Static Generator Output & Nginx Conneg Configuration", () => {
     const headersConf = fs.readFileSync(path.join(distDir, "nginx-headers.conf"), "utf-8");
     // History headers
     expect(headersConf).toContain("location = /id/dataset/dataset-90/history.linkset.json");
+    expect(headersConf).toContain("location = /id/dataset/dataset-90/history.linkset");
     expect(headersConf).toContain("location = /id/profile/dcat-dataset-profile/history.linkset.json");
     expect(headersConf).toContain("location = /id/profile/ro-crate-package-profile/history.linkset.json");
     expect(headersConf).toContain("default_type application/linkset+json;");
+    const d90HistStart = headersConf.indexOf("location = /id/dataset/dataset-90/history.linkset.json");
+    const d90HistBlock = headersConf.substring(d90HistStart, headersConf.indexOf("\n}", d90HistStart));
+    expect(d90HistBlock).toContain('<https://www.rfc-editor.org/info/rfc9264>; rel="profile"');
     // Ensure CSV payloads do NOT contain rel="collection"
     expect(headersConf).not.toContain('add_header Link \'<http://localhost:8080/id/dataset/dataset-90>; rel="collection"');
   });
@@ -376,18 +427,21 @@ describe("Static Generator Output & Nginx Conneg Configuration", () => {
     // /.well-known/api-catalog
     const catBlock = headersConf.substring(
       headersConf.indexOf("location = /.well-known/api-catalog"),
-      headersConf.indexOf("}", headersConf.indexOf("location = /.well-known/api-catalog"))
+      headersConf.indexOf("\n}", headersConf.indexOf("location = /.well-known/api-catalog"))
     );
     expect(catBlock).toContain('<http://localhost:8080/api/observations/v1>; rel="item"');
-    expect(catBlock).toContain('<http://localhost:8080/sitemap-catalog.xml>; rel="alternate"; type="application/xml"');
+    expect(catBlock).toContain('<http://localhost:8080/sitemap-catalog.xml>; rel="alternate"; type="application/xml; profile=http://www.sitemaps.org/schemas/sitemap/0.9"');
 
     // /api/observations/v1
     const apiBlock = headersConf.substring(
       headersConf.indexOf("location = /api/observations/v1 {"),
-      headersConf.indexOf("}", headersConf.indexOf("location = /api/observations/v1 {"))
+      headersConf.indexOf("\n}", headersConf.indexOf("location = /api/observations/v1 {"))
     );
-    expect(apiBlock).toContain('<http://localhost:8080/api/observations/v1/sitemap.xml>; rel="alternate"; type="application/xml"');
+    expect(apiBlock).toContain('<https://www.openapis.org/#profile>; rel="profile"');
+    expect(apiBlock).toContain('<http://localhost:8080/api/observations/v1/status.json>; rel="status"; type="application/json"');
+    expect(apiBlock).toContain('<http://localhost:8080/api/observations/v1/sitemap.xml>; rel="alternate"; type="application/xml; profile=http://www.sitemaps.org/schemas/sitemap/0.9"');
     expect(apiBlock).toContain('<http://localhost:8080/api/observations/v1>; rel="collection"');
+    expect(apiBlock).toContain("add_header Content-Profile '<https://www.openapis.org/#profile>' always;");
   });
 
   it("configures Access-Control-Allow-Origin * across all routes and location blocks in nginx-headers.conf", () => {
@@ -406,7 +460,7 @@ describe("Static Generator Output & Nginx Conneg Configuration", () => {
     const nginxConf = fs.readFileSync(path.resolve(process.cwd(), "nginx.conf"), "utf-8");
     expect(nginxConf).toContain("add_header Access-Control-Allow-Origin * always;");
     expect(nginxConf).toContain("add_header Access-Control-Allow-Methods \"GET, POST, OPTIONS, HEAD\" always;");
-    expect(nginxConf).toContain("add_header Access-Control-Expose-Headers \"Link, Content-Type, Location\" always;");
+    expect(nginxConf).toContain("add_header Access-Control-Expose-Headers \"Link, Content-Type, Content-Profile, Location\" always;");
     expect(nginxConf).toContain("if ($request_method = 'OPTIONS')");
     expect(nginxConf).toContain("return 204;");
   });

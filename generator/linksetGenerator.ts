@@ -4,6 +4,39 @@ import { getResourceById } from "./resources";
 import { getProfileById } from "./profiles";
 import { getProfileUri } from "./profileGenerator";
 
+export function serializeLinksetText(doc: { linkset: Array<Record<string, any>> }): string {
+  const lines: string[] = [];
+  const esc = (val: unknown): string => String(val).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+
+  for (const ctx of doc.linkset) {
+    const anchor = ctx.anchor;
+    if (!anchor) continue;
+
+    for (const [rel, targets] of Object.entries(ctx)) {
+      if (rel === "anchor" || !Array.isArray(targets)) continue;
+      for (const target of targets) {
+        if (!target || !target.href) continue;
+        let line = `<${target.href}>; rel="${esc(rel)}"; anchor="${esc(anchor)}"`;
+        for (const [k, v] of Object.entries(target)) {
+          if (k === "href" || v === undefined || v === null) continue;
+          if (Array.isArray(v)) {
+            for (const item of v) {
+              if (item !== undefined && item !== null) {
+                line += `; ${k}="${esc(item)}"`;
+              }
+            }
+          } else {
+            line += `; ${k}="${esc(v)}"`;
+          }
+        }
+        lines.push(line);
+      }
+    }
+  }
+
+  return lines.length > 0 ? `${lines.join(",\n")}\n` : "";
+}
+
 export function generateApiServiceLinkset(resource: MarineEntity, baseUrl: string): object {
   const datasetPid = resource.properties?.["dcat:servesDataset"]
     ? expandUri(resource.properties["dcat:servesDataset"], baseUrl)
@@ -13,6 +46,12 @@ export function generateApiServiceLinkset(resource: MarineEntity, baseUrl: strin
     linkset: [
       {
         anchor: `${baseUrl}/api/observations/v1`,
+        profile: [
+          { href: "https://www.openapis.org/#profile" }
+        ],
+        status: [
+          { href: `${baseUrl}/api/observations/v1/status.json`, type: "application/json" }
+        ],
         "cite-as": [
           { href: datasetPid }
         ],
@@ -41,7 +80,7 @@ export function generateApiServiceLinkset(resource: MarineEntity, baseUrl: strin
         "alternate": [
           {
             href: `${baseUrl}/api/observations/v1/sitemap.xml`,
-            type: "application/xml"
+            type: "application/xml; profile=http://www.sitemaps.org/schemas/sitemap/0.9"
           }
         ]
       }
@@ -65,13 +104,27 @@ export function generateLinkset(resource: MarineEntity, baseUrl: string): object
     ? `${baseUrl}/doi/${resource.doi.replace("https://doi.org/", "")}`
     : undefined;
 
+  let profileUri: string | undefined;
+  if (resource.profileId) {
+    const prof = getProfileById(resource.profileId);
+    profileUri = prof ? getProfileUri(prof, baseUrl) : `${baseUrl}/id/profile/${resource.profileId}`;
+  }
+
+  let metadataProfileUri: string | undefined;
+  if (resource.metadataProfileId) {
+    const mProf = getProfileById(resource.metadataProfileId);
+    metadataProfileUri = mProf ? getProfileUri(mProf, baseUrl) : `${baseUrl}/id/profile/${resource.metadataProfileId}`;
+  }
+
+  const ttlProfile = metadataProfileUri || profileUri;
+
   const primaryObj: any = {
     anchor: resourceUri,
     alternate: [
-      { href: `${baseUrl}${idPath}.ttl`, type: "text/turtle; charset=utf-8" },
-      { href: `${baseUrl}${idPath}.jsonld`, type: "application/ld+json" },
-      { href: `${baseUrl}${idPath}.html`, type: "text/html; charset=utf-8" },
-      { href: `${baseUrl}${idPath}.rdf`, type: "application/rdf+xml" }
+      { href: `${baseUrl}${idPath}.ttl`, type: "text/turtle; charset=utf-8", language: "en", ...(ttlProfile ? { profile: ttlProfile } : {}) },
+      { href: `${baseUrl}${idPath}.jsonld`, type: "application/ld+json", language: "en", ...(profileUri ? { profile: profileUri } : {}) },
+      { href: `${baseUrl}${idPath}.html`, type: "text/html; charset=utf-8", language: "en" },
+      { href: `${baseUrl}${idPath}.rdf`, type: "application/rdf+xml", language: "en", ...(profileUri ? { profile: profileUri } : {}) }
     ],
     ...(localDoiUri ? { "cite-as": [{ href: localDoiUri }] } : {})
   };
@@ -80,11 +133,9 @@ export function generateLinkset(resource: MarineEntity, baseUrl: string): object
     primaryObj.type = [{ href: typeUri }];
   }
 
-  if (resource.profileId) {
-    const prof = getProfileById(resource.profileId);
-    const profUri = prof ? getProfileUri(prof, baseUrl) : `${baseUrl}/id/profile/${resource.profileId}`;
+  if (profileUri) {
     primaryObj.profile = [
-      { href: profUri }
+      { href: profileUri }
     ];
   }
 
@@ -99,6 +150,7 @@ export function generateLinkset(resource: MarineEntity, baseUrl: string): object
   if (resource.seriesId) {
     const seriesRes = getResourceById(resource.seriesId);
     const seriesUri = seriesRes ? expandUri(seriesRes.id, baseUrl) : `${baseUrl}/id/${typeSlug}/${getEntityNameSlug(resource.seriesId)}`;
+    primaryObj.collection = [{ href: seriesUri }];
     primaryObj["version-history"] = [{
       href: `${seriesUri}/history.linkset.json`,
       type: "application/linkset+json"
@@ -117,17 +169,23 @@ export function generateLinkset(resource: MarineEntity, baseUrl: string): object
       {
         href: `${baseUrl}/id/${typeSlug}/${nameSlug}.conneg.linkset.json`,
         type: "application/linkset+json",
-        title: "Content Negotiation Variants Linkset"
+        title: "Content Negotiation Variants Linkset",
+        "last-modified": "2026-03-01T12:00:00Z",
+        change: "updated"
       },
       {
         href: `${baseUrl}/id/${typeSlug}/${nameSlug}.profiles.linkset.json`,
         type: "application/linkset+json",
-        title: "Profiles & Conformance Linkset"
+        title: "Profiles & Conformance Linkset",
+        "last-modified": "2026-03-01T12:00:00Z",
+        change: "updated"
       },
       {
         href: `${baseUrl}/id/${typeSlug}/${nameSlug}.provenance.linkset.json`,
         type: "application/linkset+json",
-        title: "Provenance & Attribution Linkset"
+        title: "Provenance & Attribution Linkset",
+        "last-modified": "2026-03-01T12:00:00Z",
+        change: "created"
       }
     ];
   } else if (resource.distributions && resource.distributions.length > 0) {
@@ -138,11 +196,29 @@ export function generateLinkset(resource: MarineEntity, baseUrl: string): object
     }));
   }
 
-  let metadataProfileUri: string | undefined;
-  if (resource.metadataProfileId) {
-    const mProf = getProfileById(resource.metadataProfileId);
-    metadataProfileUri = mProf ? getProfileUri(mProf, baseUrl) : `${baseUrl}/id/profile/${resource.metadataProfileId}`;
-  }
+  // RT-P04 Per-payload anchors & metadata describes -> payload links
+  const hasDistributions = Boolean(resource.distributions && resource.distributions.length > 0);
+  const describesPayloads = hasDistributions
+    ? resource.distributions!.map(d => ({
+        href: d.downloadUrl.startsWith("http") ? d.downloadUrl : `${baseUrl}${d.downloadUrl}`,
+        type: d.mediaType
+      }))
+    : [];
+  const payloadAnchors = hasDistributions
+    ? resource.distributions!.map(d => {
+        const payloadUri = d.downloadUrl.startsWith("http") ? d.downloadUrl : `${baseUrl}${d.downloadUrl}`;
+        return {
+          anchor: payloadUri,
+          "cite-as": [{ href: localDoiUri || resourceUri }],
+          describedby: [
+            { href: `${baseUrl}${idPath}.ttl`, type: "text/turtle" },
+            { href: `${baseUrl}${idPath}.jsonld`, type: "application/ld+json" },
+            { href: `${baseUrl}${idPath}.html`, type: "text/html" }
+          ],
+          ...(profileUri ? { profile: [{ href: profileUri }] } : {})
+        };
+      })
+    : [];
 
   return {
     linkset: [
@@ -151,23 +227,28 @@ export function generateLinkset(resource: MarineEntity, baseUrl: string): object
         anchor: `${baseUrl}${idPath}.ttl`,
         self: [{ href: resourceUri }],
         ...(localDoiUri ? { "cite-as": [{ href: localDoiUri }] } : {}),
-        ...(metadataProfileUri ? { profile: [{ href: metadataProfileUri }] } : {})
+        ...(metadataProfileUri ? { profile: [{ href: metadataProfileUri }] } : {}),
+        ...(hasDistributions ? { describes: describesPayloads } : {})
       },
       {
         anchor: `${baseUrl}${idPath}.jsonld`,
         self: [{ href: resourceUri }],
-        ...(localDoiUri ? { "cite-as": [{ href: localDoiUri }] } : {})
+        ...(localDoiUri ? { "cite-as": [{ href: localDoiUri }] } : {}),
+        ...(hasDistributions ? { describes: describesPayloads } : {})
       },
       {
         anchor: `${baseUrl}${idPath}.html`,
         self: [{ href: resourceUri }],
-        ...(localDoiUri ? { "cite-as": [{ href: localDoiUri }] } : {})
+        ...(localDoiUri ? { "cite-as": [{ href: localDoiUri }] } : {}),
+        ...(hasDistributions ? { describes: describesPayloads } : {})
       },
       {
         anchor: `${baseUrl}${idPath}.rdf`,
         self: [{ href: resourceUri }],
-        ...(localDoiUri ? { "cite-as": [{ href: localDoiUri }] } : {})
-      }
+        ...(localDoiUri ? { "cite-as": [{ href: localDoiUri }] } : {}),
+        ...(hasDistributions ? { describes: describesPayloads } : {})
+      },
+      ...payloadAnchors
     ]
   };
 }
@@ -181,6 +262,7 @@ export function generateHistoryLinkset(series: MarineEntity, releases: MarineEnt
     linkset: [
       {
         anchor: historyUri,
+        profile: [{ href: "https://www.rfc-editor.org/info/rfc9264" }],
         describes: [{ href: seriesUri }],
         item: releases.map(rel => ({
           href: expandUri(rel.id, baseUrl),
@@ -201,6 +283,11 @@ export function generateSplitLinksets(resource: MarineEntity, baseUrl: string): 
   const localDoiUri = resource.doi && resource.doi.startsWith("https://doi.org/")
     ? `${baseUrl}/doi/${resource.doi.replace("https://doi.org/", "")}`
     : undefined;
+  let profileUri: string | undefined;
+  if (resource.profileId) {
+    const prof = getProfileById(resource.profileId);
+    profileUri = prof ? getProfileUri(prof, baseUrl) : `${baseUrl}/id/profile/${resource.profileId}`;
+  }
 
   return {
     conneg: {
@@ -209,10 +296,10 @@ export function generateSplitLinksets(resource: MarineEntity, baseUrl: string): 
           anchor: resourceUri,
           collection: [{ href: masterLinksetUri, type: "application/linkset+json" }],
           alternate: [
-            { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.ttl`, type: "text/turtle; charset=utf-8" },
-            { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.jsonld`, type: "application/ld+json" },
-            { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.html`, type: "text/html; charset=utf-8" },
-            { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.rdf`, type: "application/rdf+xml" }
+            { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.ttl`, type: "text/turtle; charset=utf-8", language: "en", ...(profileUri ? { profile: profileUri } : {}) },
+            { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.jsonld`, type: "application/ld+json", language: "en", ...(profileUri ? { profile: profileUri } : {}) },
+            { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.html`, type: "text/html; charset=utf-8", language: "en" },
+            { href: `${baseUrl}/id/${typeSlug}/${nameSlug}.rdf`, type: "application/rdf+xml", language: "en", ...(profileUri ? { profile: profileUri } : {}) }
           ],
           ...(localDoiUri ? { "cite-as": [{ href: localDoiUri }] } : {})
         },

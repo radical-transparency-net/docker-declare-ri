@@ -236,6 +236,15 @@ export function generateApiSampleResponses(distDir: string, baseUrl: string = "h
 
   // 5. Co-located dedicated API sitemap (RT-P07)
   fs.writeFileSync(path.join(v1Dir, "sitemap.xml"), generateApiSitemapXml(baseUrl));
+
+  // 6. Co-located API status endpoint (RT-P05)
+  const statusResponse = {
+    status: "ok",
+    service: `${baseUrl}/api/observations/v1`,
+    version: "1.0.0",
+    dataset: `${baseUrl}/id/dataset/arms-mbon`
+  };
+  fs.writeFileSync(path.join(v1Dir, "status.json"), JSON.stringify(statusResponse, null, 2));
 }
 
 export function generateApiSitemapXml(baseUrl: string = "http://localhost:8080"): string {

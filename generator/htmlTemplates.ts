@@ -1798,7 +1798,8 @@ export function renderDcatHtml(resources: MarineEntity[], baseUrl: string): stri
   <title>DCAT Data Catalogue - VLIZ Marine Linked Data Portal</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="/style.css">
-  <link rel="type" href="https://www.w3.org/TR/vocab-dcat/">
+  <link rel="type" href="http://www.w3.org/ns/dcat#Catalog">
+  <link rel="profile" href="https://www.w3.org/TR/vocab-dcat/">
   <link rel="alternate" type="text/turtle" href="/catalog/dcat.ttl">
   <link rel="alternate" type="application/ld+json" href="/catalog/dcat.jsonld">
 </head>
